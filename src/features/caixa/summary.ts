@@ -68,3 +68,11 @@ export function computeLocalSummary(session: CashSession, sales: LocalSale[], mo
   const expectedCashCents = lines.reduce((t, l) => t + l.cents, 0);
   return { salesCount, salesTotalCents, byMethod, discountsCents, discountsCount, cancelledCount, expectedCashCents, lines };
 }
+
+/**
+ * `checks` do fechamento (cash.close): os valores em centavos de PIX, débito e crédito que o operador conferiu.
+ * O servidor valida inteiros em centavos — booleanos ("conferi") são recusados.
+ */
+export function closeChecks(byMethod: ByMethod): { pix: number; debit: number; credit: number } {
+  return { pix: byMethod.PIX, debit: byMethod.DEBIT, credit: byMethod.CREDIT };
+}

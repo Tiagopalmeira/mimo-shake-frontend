@@ -150,7 +150,8 @@ export function createCommands(d: MimoDB, onCommitted: () => void = () => {}) {
     async closeCash(input: {
       countedCashCents: number;
       expectedCashCents: number;
-      checks: { pix: boolean; debit: boolean; credit: boolean };
+      /** centavos conferidos por forma de pagamento (o contrato espera valores, não booleanos) */
+      checks: { pix: number; debit: number; credit: number };
       justification?: string;
       approver?: ApproverRef | null;
       actor: Actor;

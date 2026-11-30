@@ -53,6 +53,16 @@ describe('máquina de estados da outbox', () => {
     const d = applyOpResult(entry(1), { opId: 'op-1', status: 'ACCEPTED', duplicate: true }, 1000);
     expect(d).toMatchObject({ status: 'synced', duplicate: true });
   });
+  it('ACCEPTED com data.conflicts (venda aceita com pendência, como o servidor responde) → conflict', () => {
+    const data = { saleId: 's', number: '2026-000011', conflicts: ['NEGATIVE_STOCK'] };
+    const c = applyOpResult(entry(1), { opId: 'op-1', status: 'ACCEPTED', data }, 1000);
+    expect(c).toMatchObject({ status: 'conflict', attempts: 1, resultData: data });
+    expect(c.lastError).toContain('NEGATIVE_STOCK');
+    expect(c.syncedAt).toBeTruthy();
+    expect(selectBatch([c], 2000)).toEqual([]);
+    // sem pendências continua "synced"
+    expect(applyOpResult(entry(1), { opId: 'op-1', status: 'ACCEPTED', data: { ...data, conflicts: [] } }, 1000).status).toBe('synced');
+  });
   it('CONFLICT → entregue, mas sinalizado (não reenvia)', () => {
     const c = applyOpResult(entry(1), { opId: 'op-1', status: 'CONFLICT', error: 'Estoque negativo' }, 1000);
     expect(c.status).toBe('conflict');

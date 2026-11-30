@@ -51,6 +51,20 @@ export function applyOpResult(e: OutboxEntry, r: OpResult | undefined, now: numb
     return applyNetworkFailure(e, 'Sem resposta do servidor para esta operação', now, random);
   }
   const at = new Date(now).toISOString();
+  // O servidor aceita a venda mesmo com pendência (estoque negativo, desconto sem aprovação…) e devolve
+  // ACCEPTED + data.conflicts; para o aparelho isso é "entregue, mas sinalizado para revisão".
+  const flagged = r.status === 'ACCEPTED' && Array.isArray(r.data?.conflicts) && r.data.conflicts.length > 0;
+  if (flagged) {
+    return {
+      ...e,
+      status: 'conflict',
+      attempts: e.attempts + 1,
+      lastError: `Aceita com pendência para revisão: ${(r.data!.conflicts as unknown[]).map(String).join(', ')}`,
+      syncedAt: at,
+      duplicate: !!r.duplicate,
+      resultData: r.data ?? null,
+    };
+  }
   switch (r.status) {
     case 'ACCEPTED':
       return {

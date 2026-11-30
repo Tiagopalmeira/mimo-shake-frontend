@@ -18,7 +18,7 @@ import { formatBRL, formatSignedBRL } from '@/lib/money/money';
 import { METHOD_LABEL } from '@/lib/money/payment';
 import { formatDate, formatDateTime, formatTime } from '@/lib/util/dates';
 import { OpenCashPanel } from './OpenCashPanel';
-import { computeLocalSummary, type LocalCashSummary } from './summary';
+import { closeChecks, computeLocalSummary, type LocalCashSummary } from './summary';
 
 type Step = 'home' | 'mov' | 'count';
 
@@ -324,7 +324,7 @@ function CloseForm({
       const s = await commands.closeCash({
         countedCashCents: counted,
         expectedCashCents: expected,
-        checks,
+        checks: closeChecks(summary.byMethod),
         justification: needJust ? just : undefined,
         approver,
         actor: { id: user.id, name: user.name },

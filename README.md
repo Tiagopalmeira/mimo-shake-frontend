@@ -27,6 +27,7 @@ Outros comandos:
 | `npm run build` | checa tipos (tsc) e gera `dist/` com o service worker |
 | `npm run preview` | serve o build (teste do PWA/offline) |
 | `npm test` | testes (Vitest) |
+| `npm run test:e2e` | integração ao vivo com a API: sobe PostgreSQL temporário + backend compilado (`../mimo-shake-backend` ou `BACKEND_DIR`) e roda `src/test/live.e2e.test.tsx`; `-- --no-build` reaproveita o `dist/` do backend, `-- --serve` só sobe banco + API |
 | `npm run lint` | ESLint |
 | `npm run icons` | regera os ícones PNG em `public/icons` (só se mudar o desenho) |
 

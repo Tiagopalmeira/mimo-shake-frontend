@@ -104,12 +104,22 @@ export function fromProduct(p: Product): ProductDraft {
       .sort(bySort)
       .map((f) => ({ id: f.id, name: f.name, extra: centsToPlain(f.extraCents), baseSupplyId: f.baseSupplyId, active: f.active })),
     off: p.variants.filter((v) => !v.active).map((v) => variantKey(v.sizeId, v.flavorId)),
-    recipe: p.recipe.map((r) => ({
-      id: r.id,
-      supplyId: r.supplyId,
-      q: Object.fromEntries(Object.entries(r.quantities).map(([k, v]) => [k, String(v)])),
-    })),
+    recipe: p.recipe.map((r) => ({ id: r.id, supplyId: r.supplyId, q: recipeDraftQuantities(r.quantities, p.sizes) })),
   };
+}
+
+/**
+ * Quantidades da ficha técnica para o editor. Com tamanhos, o editor só tem colunas por tamanho;
+ * a chave "default" (vale para todo tamanho sem quantidade própria, como no servidor) é copiada para
+ * essas colunas — senão a linha (ex.: tampa, canudo) sumiria ao salvar.
+ */
+export function recipeDraftQuantities(quantities: Record<string, number>, sizes: { id: string }[]): Record<string, string> {
+  const q: Record<string, string> = Object.fromEntries(Object.entries(quantities).map(([k, v]) => [k, String(v)]));
+  if (!sizes.length || quantities[DEFAULT_KEY] === undefined) return q;
+  const fallback = String(quantities[DEFAULT_KEY]);
+  delete q[DEFAULT_KEY];
+  for (const s of sizes) if (quantities[s.id] === undefined) q[s.id] = fallback;
+  return q;
 }
 
 export function cents(s: string): number {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CashSession, Product } from '@/lib/api/types';
 import type { LocalSale } from '@/lib/db/db';
-import { computeLocalSummary } from './caixa/summary';
+import { closeChecks, computeLocalSummary } from './caixa/summary';
 import { splitInstallments } from './contas/installments';
 import { applyPendingStock, daysLeft } from './estoque/stockLogic';
 import { buildTiles, flavorsForSize, priceFor } from './pdv/catalog';
-import { emptyDraft, previewSale, toInput } from './produtos/productDraft';
+import { emptyDraft, fromProduct, previewSale, toInput } from './produtos/productDraft';
 
 const session: CashSession = {
   id: 's1',
@@ -162,5 +162,51 @@ describe('cadastro de produto', () => {
     expect(pv.costCents).toBe(55 + 300); // 250 g × R$ 12,00/kg
     expect(pv.priceCents).toBe(2000);
     expect(Math.round(pv.marginPct!)).toBe(82);
+  });
+});
+
+describe('regressões de contrato (integração com a API)', () => {
+  it('fechamento: checks vão em centavos conferidos, não booleanos', () => {
+    const checks = closeChecks({ CASH: 1607, PIX: 2000, DEBIT: 450, CREDIT: 0 });
+    expect(checks).toEqual({ pix: 2000, debit: 450, credit: 0 });
+    for (const v of Object.values(checks)) expect(Number.isInteger(v)).toBe(true);
+  });
+
+  it('editar produto com tamanhos preserva linhas "default" da ficha técnica (tampa, canudo)', () => {
+    const p: Product = {
+      id: 'shake',
+      name: 'Milkshake',
+      categoryId: null,
+      kind: 'SELLABLE',
+      saleType: 'UNIT',
+      unit: 'UN',
+      priceCents: 0,
+      costCents: 0,
+      minStock: 0,
+      trackStock: false,
+      weightSupplyId: null,
+      askFlavor: true,
+      active: true,
+      sort: 0,
+      version: 3,
+      updatedAt: '2026-11-30T12:00:00Z',
+      sizes: [
+        { id: 'p', name: '300 ml', priceCents: 1500, sort: 0, active: true },
+        { id: 'g', name: '500 ml', priceCents: 2000, sort: 1, active: true },
+      ],
+      flavors: [{ id: 'm', name: 'Morango', extraCents: 0, baseSupplyId: 'base', sort: 0, active: true }],
+      variants: [],
+      recipe: [
+        { id: 'r1', supplyId: 'tampa', quantities: { default: 1 } },
+        { id: 'r2', supplyId: 'leite', quantities: { p: 120, g: 200 } },
+        { id: 'r3', supplyId: 'copo', quantities: { default: 1, g: 2 } },
+      ],
+    };
+    const input = toInput(fromProduct(p));
+    expect(input.recipe).toEqual([
+      { id: 'r1', supplyId: 'tampa', quantities: { p: 1, g: 1 } },
+      { id: 'r2', supplyId: 'leite', quantities: { p: 120, g: 200 } },
+      { id: 'r3', supplyId: 'copo', quantities: { p: 1, g: 2 } },
+    ]);
   });
 });

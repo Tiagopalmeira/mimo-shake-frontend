@@ -199,7 +199,8 @@ export interface CashMovementPayload {
 export interface CashClosePayload {
   sessionId: string;
   countedCashCents: number;
-  checks: { pix: boolean; debit: boolean; credit: boolean };
+  /** valores (centavos) de PIX/débito/crédito conferidos pelo operador no fechamento */
+  checks: { pix: number; debit: number; credit: number };
   justification?: string;
   approverId?: string;
 }
