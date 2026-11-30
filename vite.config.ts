@@ -19,6 +19,8 @@ export default defineConfig({
       // e o aviso fica escondido enquanto há uma venda em andamento.
       registerType: 'prompt',
       injectRegister: false,
+      // Envia cookies ao buscar o manifesto (necessário em previews protegidos da Vercel).
+      useCredentials: true,
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Mimo Shake',
