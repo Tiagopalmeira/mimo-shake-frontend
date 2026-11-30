@@ -27,6 +27,8 @@ const FLAVOR_ICE = '__flavor__';
 
 interface Props {
   initial: ProductDraft;
+  /** acabou de ser salvo nesta versão (o editor é remontado após salvar, então a confirmação vem de fora) */
+  justSaved?: boolean;
   products: Product[];
   categories: Category[];
   onSaved: (p: Product) => void;
@@ -34,11 +36,11 @@ interface Props {
   onCategoryCreated: () => void;
 }
 
-export function ProductEditor({ initial, products, categories, onSaved, onReload, onCategoryCreated }: Props) {
+export function ProductEditor({ initial, justSaved = false, products, categories, onSaved, onReload, onCategoryCreated }: Props) {
   const online = useSyncStatus((s) => s.online);
   const [d, setD] = useState<ProductDraft>(initial);
   const [dirty, setDirty] = useState(initial.isNew);
-  const [savedOnce, setSavedOnce] = useState(false);
+  const [savedOnce, setSavedOnce] = useState(justSaved);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<Product | null>(null);

@@ -44,6 +44,7 @@ import { evaluatePayment, remainingCents, totalChange } from '@/lib/money/paymen
 import { syncEngine } from '@/lib/sync';
 import { closeChecks, computeLocalSummary } from '@/features/caixa/summary';
 import { splitInstallments } from '@/features/contas/installments';
+import { payInstallment } from '@/features/contas/payInstallment';
 import { applyPendingStock, signedMovement } from '@/features/estoque/stockLogic';
 import { cartTotals, lineTotal, toSaleItems } from '@/features/pdv/cartMath';
 import { useCart } from '@/features/pdv/cartStore';
@@ -737,6 +738,43 @@ describe.skipIf(!API)('integração ao vivo com a API', { timeout: 30_000 }, () 
       const { PdvPage } = await import('@/features/pdv/PdvPage');
       await renderPage(PdvPage, /Sorvete no peso/);
     });
+  });
+
+  it('conta paga com "Dinheiro do caixa": sai da gaveta do caixa aberto (servidor e resumo local batem)', async () => {
+    const open = (await db.openSession.get('current'))?.session;
+    expect(open?.status).toBe('OPEN');
+    const before = await api.get<CashSessionSummary>(`/cash/sessions/${open!.id}/summary`);
+    const id = newId();
+    await api.post('/payables', { id, supplierName: `Gás E2E ${RUN}`, description: `Botijão E2E ${RUN}`, totalCents: 12_000, firstDueDate: todayYMD(), installments: 1 });
+    const inst = (await api.get<Installment[]>('/payables?filter=open')).find((i) => i.payableId === id)!;
+
+    // sessão inexistente/fechada → recusado com mensagem clara, nada sai
+    await expect(
+      api.post(`/payables/installments/${inst.id}/payments`, { paymentId: newId(), amountCents: 100, feesCents: 0, method: 'CASH', sessionId: newId() }),
+    ).rejects.toMatchObject({ status: 400, code: 'NO_OPEN_CASH_SESSION' });
+
+    const paid = await payInstallment(api, db, { inst, amountCents: 5_000, feesCents: 0, method: 'CASH', userName: S.user!.name });
+    expect(paid).toMatchObject({ status: 'PARTIAL', paidCents: 5_000 });
+    const after = await api.get<CashSessionSummary>(`/cash/sessions/${open!.id}/summary`);
+    expect(after.expectedCashCents).toBe(before.expectedCashCents! - 5_000);
+    expect(after.movements.find((m) => m.type === 'PAYABLE_PAYMENT')).toMatchObject({ amountCents: 5_000, reason: expect.stringContaining(`Botijão E2E ${RUN}`) });
+
+    // o resumo local (fechamento offline) desconta igual ao servidor
+    const local = computeLocalSummary(open!, await db.localSales.where('sessionId').equals(open!.id).toArray(), await db.cashMovements.where('sessionId').equals(open!.id).toArray());
+    expect(local.expectedCashCents).toBe(after.expectedCashCents);
+
+    // relatórios: "7 dias" = últimos 7 dias; "comprar para amanhã" traz o saldo
+    const week = await api.get<Dashboard>('/reports/dashboard?period=week');
+    expect(week.label).toMatch(/^Últimos 7 dias/);
+    expect(week.chart.points).toHaveLength(7);
+    const daily = await api.get<DailyReport>(`/reports/daily?date=${todayYMD()}`);
+    for (const t of daily.toBuy) expect(typeof t.stockQuantity).toBe('number');
+  });
+
+  it('usuário: senha com menos de 8 caracteres é recusada pela API (mesma regra da tela)', async () => {
+    await expect(
+      api.post('/users', { name: 'Curta', email: `curta.${RUN}@e2e.test`, password: '1234567', role: 'CASHIER' }),
+    ).rejects.toMatchObject({ status: 400, message: expect.stringContaining('8 caracteres') });
   });
 
   it('logout encerra a sessão online; novo login reaproveita o aparelho', async () => {

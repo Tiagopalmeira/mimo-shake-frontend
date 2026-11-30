@@ -99,3 +99,15 @@ export function useDeviceMeta(): { deviceId?: string; deviceCode?: string; devic
     {},
   );
 }
+
+/** Último envio aceito e último catálogo baixado, persistidos (sobrevivem a recarregar o app). */
+export function useSyncTimes(): { lastPushAt?: string; lastPullAt?: string } {
+  return useLiveQuery(
+    async () => {
+      const rows = await db.meta.bulkGet(['lastPushAt', 'lastPullAt']);
+      return { lastPushAt: rows[0]?.value as string | undefined, lastPullAt: rows[1]?.value as string | undefined };
+    },
+    [],
+    {},
+  );
+}

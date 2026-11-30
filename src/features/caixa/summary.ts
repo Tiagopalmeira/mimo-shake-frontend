@@ -21,7 +21,8 @@ export interface LocalCashSummary {
 
 /**
  * Resumo do caixa calculado com os dados do próprio aparelho (funciona offline).
- * Esperado na gaveta = abertura + vendas em dinheiro (líquido do troco) + suprimentos − sangrias − estornos.
+ * Esperado na gaveta = abertura + vendas em dinheiro (líquido do troco) + suprimentos − sangrias − estornos
+ * − contas pagas com "Dinheiro do caixa".
  */
 export function computeLocalSummary(session: CashSession, sales: LocalSale[], moves: LocalCashMovement[]): LocalCashSummary {
   const byMethod: ByMethod = { CASH: 0, PIX: 0, DEBIT: 0, CREDIT: 0 };
@@ -54,11 +55,15 @@ export function computeLocalSummary(session: CashSession, sales: LocalSale[], mo
     }
   }
 
-  const moveLines: DrawerLine[] = moves.map((m) => ({
-    at: m.createdAt,
-    label: `${m.type === 'SANGRIA' ? 'Sangria' : 'Suprimento'} · ${m.reason.toLowerCase()}${m.approverName ? ` (PIN ${m.approverName.split(' ')[0]})` : ''}`,
-    cents: m.type === 'SANGRIA' ? -m.amountCents : m.amountCents,
-  }));
+  const moveLines: DrawerLine[] = moves.map((m) =>
+    m.type === 'PAYABLE_PAYMENT'
+      ? { at: m.createdAt, label: m.reason || 'Pagamento de conta', cents: -m.amountCents }
+      : {
+          at: m.createdAt,
+          label: `${m.type === 'SANGRIA' ? 'Sangria' : 'Suprimento'} · ${m.reason.toLowerCase()}${m.approverName ? ` (PIN ${m.approverName.split(' ')[0]})` : ''}`,
+          cents: m.type === 'SANGRIA' ? -m.amountCents : m.amountCents,
+        },
+  );
 
   const lines: DrawerLine[] = [
     { at: session.openedAt, label: 'Abertura · troco inicial', cents: session.openingCents },

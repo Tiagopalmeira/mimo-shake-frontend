@@ -10,7 +10,7 @@ import { commands } from '@/lib/commands/commands';
 import { useOutboxEntry, useSettings } from '@/lib/db/hooks';
 import { computeDiscount, discountNeedsApproval, MAX_PERCENT_DIGITS, type DiscountType } from '@/lib/money/discount';
 import { INTEGER_KEYS, MONEY_KEYS, digitsFromInput, digitsToCents, pressDigitKey } from '@/lib/money/keypad';
-import { formatBRL, formatKg, formatPct } from '@/lib/money/money';
+import { formatBRL, formatKg, formatNumber, formatPct } from '@/lib/money/money';
 import { METHOD_LABEL, evaluatePayment, remainingCents, totalChange } from '@/lib/money/payment';
 import { newId } from '@/lib/util/id';
 import { cartTotals, lineTotal, toSaleItems } from './cartMath';
@@ -127,7 +127,7 @@ function CartView({ saleNo }: { saleNo: string }) {
               <circle cx="11.5" cy="11.5" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
             </svg>
             {discount
-              ? `Desconto${discount.type === 'PERCENT' ? ` ${discount.value}%` : ''} · ${discount.reason}`
+              ? `Desconto${discount.type === 'PERCENT' ? ` ${formatNumber(discount.value, 2)}%` : ''} · ${discount.reason}`
               : canDiscount
                 ? 'Dar desconto'
                 : 'Desconto (sem permissão)'}

@@ -112,7 +112,10 @@ export class SyncEngine {
     return ok;
   }
 
-  /** Garante um token válido: 'ok', 'auth' (precisa entrar com a senha) ou 'network' (sem rede). */
+  /**
+   * Garante um token: 'ok', 'auth' (o servidor RECUSOU o refresh — precisa da senha) ou 'network'
+   * (sem rede, timeout, 5xx: tenta de novo depois, sem pedir senha).
+   */
   private async ensureAuth(): Promise<'ok' | 'auth' | 'network'> {
     if (this.api.hasToken()) return 'ok';
     try {
@@ -158,6 +161,7 @@ export class SyncEngine {
         await this.d.outbox.bulkPut(updated);
         for (const u of updated) if (u.status === 'synced' || u.status === 'conflict') await afterDelivered(this.d, u);
       });
+      await setMeta(this.d, 'lastPushAt', new Date(now).toISOString());
       this.setState({ lastSyncAt: now, lastError: null, online: true, authNeeded: false });
       this.online = true;
       return 'pushed';
@@ -269,7 +273,10 @@ export class SyncEngine {
       setInterval(async () => {
         const wasOnline = this.online;
         const ok = await this.checkHealth();
-        if (ok && (!wasOnline || (await this.hasReady()))) void this.syncNow();
+        // Conexão voltou: sincroniza E puxa — o pull garante o refresh silencioso da sessão
+        // (mesmo sem nada na fila), para sair do modo local sem pedir senha.
+        if (ok && !wasOnline) void this.syncNow({ pull: true });
+        else if (ok && (await this.hasReady())) void this.syncNow();
       }, HEALTH_INTERVAL_MS),
     );
     this.timers.push(setInterval(() => void this.syncNow({ pull: true }), PULL_INTERVAL_MS));

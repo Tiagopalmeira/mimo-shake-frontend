@@ -8,7 +8,7 @@ export type PaymentMethod = 'CASH' | 'PIX' | 'DEBIT' | 'CREDIT';
 export type PayableMethod = 'PIX' | 'CASH' | 'TRANSFER' | 'BOLETO';
 export type StockMovementType = 'PURCHASE_IN' | 'MANUAL_IN' | 'SALE_OUT' | 'LOSS' | 'COUNT_ADJUST' | 'REVERSAL';
 export type StockMovementStatus = 'APPLIED' | 'PENDING_REVIEW';
-export type CashMovementType = 'OPENING' | 'SALE' | 'SANGRIA' | 'SUPRIMENTO' | 'REFUND';
+export type CashMovementType = 'OPENING' | 'SALE' | 'SANGRIA' | 'SUPRIMENTO' | 'REFUND' | 'PAYABLE_PAYMENT';
 export type CashSessionStatus = 'OPEN' | 'CLOSED';
 export type SaleStatus = 'COMPLETED' | 'CANCELLED';
 export type OpResultStatus = 'ACCEPTED' | 'REJECTED' | 'CONFLICT';
@@ -403,7 +403,11 @@ export interface Dashboard {
     expensesPaidCents: number;
     cashDiffCents: number;
     revenueChangePct: number | null;
+    /** faturamento do período de comparação (mesmo trecho do período anterior) */
+    previousRevenueCents?: number;
   };
+  /** ex.: "vs. 7 dias anteriores (17/11 a 23/11)" */
+  compareLabel?: string;
   chart: { title: string; unit: 'count' | 'cents'; points: { label: string; value: number }[] };
   paymentMix: { method: PaymentMethod; cents: number; pct: number }[];
   topProducts: { name: string; qtyLabel: string; cents: number }[];
@@ -446,5 +450,6 @@ export interface DailyReport {
   byProduct: { name: string; qtyLabel: string; cents: number; costCents: number; marginPct: number }[];
   byOperator: { name: string; salesCount: number; cents: number; cancellations: number; discountsCents: number }[];
   payments: { method: PaymentMethod; cents: number; pct: number }[];
-  toBuy: { productId: string; name: string; quantityLabel: string; daysLeft: number | null }[];
+  /** daysLeft: cobertura em dias com 1 casa (0,9 = acaba hoje); stockQuantity: saldo atual na unidade base */
+  toBuy: { productId: string; name: string; quantityLabel: string; daysLeft: number | null; stockQuantity?: number; stockLabel?: string }[];
 }

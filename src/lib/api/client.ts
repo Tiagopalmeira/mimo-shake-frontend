@@ -53,8 +53,8 @@ export interface ApiClientOptions {
   fetchImpl?: typeof fetch;
   /** usuário atualizado após refresh */
   onUser?: (user: User) => void;
-  /** refresh falhou: sessão online perdida */
-  onAuthLost?: () => void;
+  /** o servidor RECUSOU o refresh (401/403): sessão online perdida. Rede/5xx nunca chamam isto. */
+  onAuthLost?: (error: ApiError) => void;
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -110,11 +110,18 @@ export function createApiClient(opts: ApiClientOptions) {
     return data as T;
   }
 
+  /**
+   * Renova o token pelo cookie httpOnly.
+   * - true: renovado;
+   * - false: o servidor recusou de forma definitiva (401/403) → `onAuthLost`;
+   * - lança NetworkError (sem rede/timeout) ou ApiError (5xx, 429…): falha passageira — NUNCA pede senha por isso.
+   */
   async function refresh(): Promise<boolean> {
     if (!refreshing) {
       refreshing = (async () => {
         try {
-          const res = await send('/auth/refresh', { method: 'POST', auth: false, timeoutMs: 8000 });
+          // Timeout generoso: servidor "acordando" (cold start) não pode virar sessão perdida.
+          const res = await send('/auth/refresh', { method: 'POST', auth: false, timeoutMs: 25_000 });
           const data = await parse<RefreshResponse>(res);
           accessToken = data.accessToken;
           onUser?.(data.user);
@@ -122,10 +129,10 @@ export function createApiClient(opts: ApiClientOptions) {
         } catch (e) {
           if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
             accessToken = null;
-            onAuthLost?.();
+            onAuthLost?.(e);
+            return false;
           }
-          if (e instanceof NetworkError) throw e;
-          return false;
+          throw e;
         } finally {
           refreshing = null;
         }
@@ -170,7 +177,7 @@ export function createApiClient(opts: ApiClientOptions) {
     },
     getToken: () => accessToken,
     hasToken: () => accessToken !== null,
-    setHandlers(h: { onUser?: (u: User) => void; onAuthLost?: () => void }) {
+    setHandlers(h: { onUser?: (u: User) => void; onAuthLost?: (e: ApiError) => void }) {
       onUser = h.onUser ?? onUser;
       onAuthLost = h.onAuthLost ?? onAuthLost;
     },

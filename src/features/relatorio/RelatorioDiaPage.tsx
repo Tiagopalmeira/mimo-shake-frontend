@@ -7,6 +7,7 @@ import type { DailyReport } from '@/lib/api/types';
 import { centsToPlain, formatBRL, formatPct } from '@/lib/money/money';
 import { METHOD_LABEL } from '@/lib/money/payment';
 import { addDaysYMD, formatTime, longDateYMD, todayYMD } from '@/lib/util/dates';
+import { coverageText } from './coverage';
 
 const SEVERITY = {
   URGENT: { label: 'Urgente', cls: 'bg-bad-soft text-bad-ink' },
@@ -271,10 +272,13 @@ function ReportBody({ r }: { r: DailyReport }) {
             r.toBuy.map((b) => {
               const d = b.daysLeft;
               const tone = d == null || d < 2 ? 'text-bad-ink' : 'text-warn-brown';
-              const when = d == null ? '' : d <= 0 ? 'zerado' : d < 1 ? 'acaba hoje' : d < 2 ? 'acaba amanhã' : `${Math.floor(d)} dias`;
+              const when = coverageText(b);
               return (
                 <div key={b.productId} className="flex justify-between gap-2 border-b border-line-faint py-2.5 text-sm">
-                  <span>{b.name}</span>
+                  <span>
+                    {b.name}
+                    {b.stockLabel && (b.stockQuantity ?? 0) > 0 ? <span className="block text-xs text-muted">resta {b.stockLabel}</span> : null}
+                  </span>
                   <span className={`num font-semibold ${tone}`}>
                     {b.quantityLabel}
                     {when ? ` · ${when}` : ''}

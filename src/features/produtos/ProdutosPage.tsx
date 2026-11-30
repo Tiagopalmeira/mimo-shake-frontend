@@ -36,6 +36,12 @@ export default function ProdutosPage() {
   const online = useSyncStatus((s) => s.online);
   const q = useQuery({ queryKey: ['catalog-admin'], queryFn: loadCatalog });
   const [draft, setDraft] = useState<ProductDraft | null>(null);
+  // O editor é remontado a cada versão salva (key com a versão); a confirmação "Salvo" fica aqui para sobreviver.
+  const [saved, setSaved] = useState<{ id: string; version: number | null } | null>(null);
+  const open = (next: ProductDraft) => {
+    setSaved(null);
+    setDraft(next);
+  };
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
 
@@ -79,7 +85,7 @@ export default function ProdutosPage() {
       <section aria-label="Lista de produtos" className="box-border flex max-w-full flex-[1_1_260px] flex-col gap-2 border-r border-line bg-sand px-4 py-6">
         <div className="flex items-center justify-between px-1 pb-2">
           <h1 className="h m-0 text-2xl">Produtos</h1>
-          <button type="button" className="btn-dark h-11 text-sm" onClick={() => setDraft(emptyDraft('SELLABLE', data.categories[0]?.id ?? null))}>
+          <button type="button" className="btn-dark h-11 text-sm" onClick={() => open(emptyDraft('SELLABLE', data.categories[0]?.id ?? null))}>
             + Novo
           </button>
         </div>
@@ -102,7 +108,7 @@ export default function ProdutosPage() {
                   key={p.id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setDraft(fromProduct(p))}
+                  onClick={() => open(fromProduct(p))}
                   className={`rounded-xl bg-white p-3 text-left ${on ? 'border-2 border-berry' : 'border border-line'} ${p.active ? '' : 'opacity-60'}`}
                 >
                   <span className="block font-bold">
@@ -116,7 +122,7 @@ export default function ProdutosPage() {
           </div>
         ))}
         <div className="mt-3 border-t border-line pt-3">
-          <button type="button" className="btn-ghost w-full text-sm" onClick={() => setDraft(emptyDraft('SUPPLY', null))}>
+          <button type="button" className="btn-ghost w-full text-sm" onClick={() => open(emptyDraft('SUPPLY', null))}>
             + Novo insumo / embalagem
           </button>
         </div>
@@ -130,14 +136,16 @@ export default function ProdutosPage() {
           <ProductEditor
             key={`${draft.id}:${draft.version ?? 'new'}`}
             initial={draft}
+            justSaved={!!saved && saved.id === draft.id && saved.version === (draft.version ?? null)}
             products={data.products}
             categories={data.categories}
             onCategoryCreated={() => void qc.invalidateQueries({ queryKey: ['catalog-admin'] })}
             onSaved={(p) => {
               void qc.invalidateQueries({ queryKey: ['catalog-admin'] });
+              setSaved({ id: p.id, version: p.version ?? null });
               setDraft(fromProduct(p));
             }}
-            onReload={(p) => setDraft(fromProduct(p))}
+            onReload={(p) => open(fromProduct(p))}
           />
         ) : (
           <div className="card text-body">

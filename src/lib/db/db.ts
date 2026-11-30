@@ -48,7 +48,10 @@ export type MetaKey =
   | 'deviceName'
   | 'saleSeq'
   | 'lastPullAt'
+  | 'lastPushAt'
   | 'lastOnlineLoginAt'
+  /** e-mail da sessão local ativa (apagado no "Sair"); permite reabrir o app offline sem senha */
+  | 'sessionEmail'
   | 'lastUserEmail'
   | 'storagePersisted';
 
@@ -94,7 +97,8 @@ export interface LocalSale {
 export interface LocalCashMovement {
   movementId: string;
   sessionId: string;
-  type: 'SANGRIA' | 'SUPRIMENTO';
+  /** PAYABLE_PAYMENT = conta a pagar quitada com dinheiro da gaveta (registrada online em Contas a pagar) */
+  type: 'SANGRIA' | 'SUPRIMENTO' | 'PAYABLE_PAYMENT';
   amountCents: number;
   reason: string;
   userName: string;

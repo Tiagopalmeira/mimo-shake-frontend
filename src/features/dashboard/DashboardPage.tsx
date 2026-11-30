@@ -7,8 +7,9 @@ import { api } from '@/lib/api/client';
 import type { Dashboard, DashboardPeriod } from '@/lib/api/types';
 import { hasPerm } from '@/lib/auth/permissions';
 import { useAuth } from '@/lib/auth/session';
-import { formatBRL, formatPct } from '@/lib/money/money';
+import { formatBRL } from '@/lib/money/money';
 import { METHOD_LABEL } from '@/lib/money/payment';
+import { kpiFontPx, revenueComparison } from './dashboardText';
 
 const PERIODS: [DashboardPeriod, string][] = [
   ['today', 'Hoje'],
@@ -18,7 +19,7 @@ const PERIODS: [DashboardPeriod, string][] = [
 
 const RESULT_TITLE: Record<DashboardPeriod, string> = {
   today: 'Lucro bruto de hoje',
-  week: 'Lucro bruto da semana',
+  week: 'Lucro bruto dos últimos 7 dias',
   month: 'Resultado do mês',
 };
 
@@ -91,14 +92,9 @@ function DashboardBody({ d, canSync }: { d: Dashboard; canSync: boolean }) {
   ].filter(Boolean) as { to: string; color: string; title: string; sub: string }[];
 
   const k = d.kpis;
-  const change = k.revenueChangePct;
+  const cmp = revenueComparison(k.revenueChangePct, k.previousRevenueCents, d.compareLabel);
   const kpis: { label: string; value: string; sub: string; tone: number }[] = [
-    {
-      label: 'Faturamento',
-      value: formatBRL(k.revenueCents),
-      sub: change == null ? 'sem comparação' : `${change >= 0 ? '▲' : '▼'} ${formatPct(Math.abs(change))} vs período anterior`,
-      tone: change == null ? 0 : change >= 0 ? 1 : -1,
-    },
+    { label: 'Faturamento', value: formatBRL(k.revenueCents), sub: cmp.text, tone: cmp.tone },
     { label: 'Vendas', value: k.salesCount.toLocaleString('pt-BR'), sub: `ticket médio ${formatBRL(k.avgTicketCents)}`, tone: 0 },
     { label: 'Recebido', value: formatBRL(k.receivedCents), sub: 'entradas no período', tone: 0 },
     { label: 'Despesas pagas', value: formatBRL(k.expensesPaidCents), sub: 'contas pagas no período', tone: 0 },
@@ -133,20 +129,25 @@ function DashboardBody({ d, canSync }: { d: Dashboard; canSync: boolean }) {
 
       <section aria-label="Números" className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         {kpis.map((x) => (
-          <div key={x.label} className="flex flex-col gap-1 rounded-[18px] border border-line bg-white px-[18px] py-4">
+          <div key={x.label} className="flex min-w-0 flex-col gap-1 rounded-[18px] border border-line bg-white px-[18px] py-4">
             <span className="text-[13px] font-semibold text-muted">{x.label}</span>
-            <span className={`h num text-[28px] font-extrabold ${x.label === 'Diferença de caixa' && k.cashDiffCents < 0 ? 'text-bad-ink' : ''}`}>{x.value}</span>
+            <span
+              className={`h num whitespace-nowrap font-extrabold leading-tight ${x.label === 'Diferença de caixa' && k.cashDiffCents < 0 ? 'text-bad-ink' : ''}`}
+              style={{ fontSize: kpiFontPx(x.value) }}
+            >
+              {x.value}
+            </span>
             <span className={`text-[13px] font-semibold ${x.tone > 0 ? 'text-ok-ink' : x.tone < 0 ? 'text-bad-ink' : 'text-muted'}`}>{x.sub}</span>
           </div>
         ))}
       </section>
 
       <div className="flex flex-wrap gap-5">
-        <section className="card flex-[2_1_440px]">
+        <section className="card min-w-0 flex-[2_1_440px] overflow-hidden">
           <h2 className="h m-0 mb-4 text-lg">{d.chart.title}</h2>
           <BarChart title={d.chart.title} points={d.chart.points} unit={d.chart.unit} />
         </section>
-        <section className="card flex flex-[1_1_280px] flex-col gap-3">
+        <section className="card flex min-w-0 flex-[1_1_280px] flex-col gap-3">
           <h2 className="h m-0 mb-1 text-lg">Como pagaram</h2>
           {d.paymentMix.length ? (
             d.paymentMix.map((m) => (
@@ -184,7 +185,9 @@ function DashboardBody({ d, canSync }: { d: Dashboard; canSync: boolean }) {
         </section>
         <section className="flex flex-[1_1_340px] flex-col gap-2 rounded-[18px] bg-cocoa p-5 text-cocoa-light">
           <span className="text-[13px] text-cocoa-soft">{RESULT_TITLE[d.period] ?? 'Resultado'}</span>
-          <span className="h num text-[34px] font-extrabold">{formatBRL(d.period === 'month' ? r.netCents : r.grossProfitCents)}</span>
+          <span className="h num whitespace-nowrap font-extrabold leading-tight" style={{ fontSize: kpiFontPx(formatBRL(d.period === 'month' ? r.netCents : r.grossProfitCents)) + 6 }}>
+            {formatBRL(d.period === 'month' ? r.netCents : r.grossProfitCents)}
+          </span>
           <span className="num whitespace-pre-line text-sm leading-[1.8] text-[#E6DAD3]">
             {`${formatBRL(r.revenueCents)} faturamento\n− ${formatBRL(r.cogsCents)} custo dos produtos${
               d.period === 'month' ? `\n− ${formatBRL(r.expensesPaidCents)} despesas pagas` : ''

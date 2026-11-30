@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Modal } from '@/components/Modal';
 import { login, useAuth } from '@/lib/auth/session';
@@ -41,21 +41,31 @@ function UpdatePrompt() {
   );
 }
 
-function ReauthBanner() {
+/**
+ * O servidor recusou a renovação da sessão (401 definitivo — nunca por falta de rede).
+ * Aviso NÃO bloqueante: o PDV continua vendendo, carrinho/fila/caixa ficam intactos; a senha só
+ * serve para voltar a enviar. Não depende do status de conexão (senão o diálogo some no meio da digitação).
+ */
+export function ReauthBanner() {
   const authNeeded = useSyncStatus((s) => s.authNeeded);
   const online = useSyncStatus((s) => s.online);
   const user = useAuth((s) => s.user);
   const [open, setOpen] = useState(false);
-  if (!authNeeded || !online || !user) return null;
+  const close = useCallback(() => setOpen(false), []);
+  if (!authNeeded || !user) return null;
   return (
     <>
       <div role="alert" className="pointer-events-auto flex w-full max-w-xl flex-wrap items-center gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-warn-ink shadow-xl">
-        <span className="flex-1 text-sm font-semibold">A internet voltou. Digite sua senha para enviar o que ficou guardado no aparelho.</span>
+        <span className="flex-1 text-sm font-semibold">
+          {online === false
+            ? 'Sua sessão no servidor expirou. Pode continuar vendendo; quando a internet voltar, entre de novo para enviar o que ficou guardado.'
+            : 'Sua sessão no servidor expirou. Pode continuar vendendo — digite sua senha para enviar o que ficou guardado no aparelho.'}
+        </span>
         <button type="button" className="btn-dark h-11" onClick={() => setOpen(true)}>
           Entrar de novo
         </button>
       </div>
-      {open ? <ReauthDialog email={user.email} onClose={() => setOpen(false)} /> : null}
+      {open ? <ReauthDialog email={user.email} onClose={close} /> : null}
     </>
   );
 }
@@ -66,12 +76,14 @@ function ReauthDialog({ email, onClose }: { email: string; onClose: () => void }
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
+    // Mesmo login do app: não navega, não limpa carrinho, fila nem caixa.
     const r = await login(email, password);
     setBusy(false);
     if (r.ok && r.mode === 'online') onClose();
-    else setError(r.ok ? 'Ainda sem conexão com o servidor.' : r.message);
+    else setError(r.ok ? 'Ainda sem conexão com o servidor. Continue vendendo e tente de novo quando a internet voltar.' : r.message);
   }
   return (
     <Modal title="Entrar de novo" onClose={onClose}>
@@ -79,7 +91,15 @@ function ReauthDialog({ email, onClose }: { email: string; onClose: () => void }
         <p className="m-0 text-sm text-body">{email}</p>
         <label className="flex flex-col gap-1">
           <span className="lbl">Senha</span>
-          <input className="in" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input
+            className="in"
+            type="password"
+            autoComplete="current-password"
+            data-autofocus
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
         </label>
         {error ? (
           <div role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm font-semibold text-bad-ink">

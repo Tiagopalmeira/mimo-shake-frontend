@@ -113,10 +113,12 @@ export function ProductGrid({ locked }: { locked: boolean }) {
                 type="button"
                 disabled={locked}
                 onClick={() => pickSimple(t.product)}
-                className="tile h-[76px] flex-row items-center gap-2 px-4 py-0 enabled:active:scale-[.97] disabled:opacity-60"
+                title={`${t.product.name} · ${formatBRL(t.priceCents)}`}
+                className="tile min-h-[76px] flex-row items-center gap-2 px-4 py-2 enabled:active:scale-[.97] disabled:opacity-60"
               >
-                <span className="min-w-0 truncate font-semibold">{t.product.name}</span>
-                <span className="num font-bold text-berry-dark">{formatBRL(t.priceCents)}</span>
+                {/* nome em até 2 linhas; o preço nunca quebra ("R$ 4,00" sempre numa linha só) */}
+                <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-snug">{t.product.name}</span>
+                <span className="num flex-none whitespace-nowrap font-bold text-berry-dark">{formatBRL(t.priceCents)}</span>
               </button>
             ) : null,
           )}

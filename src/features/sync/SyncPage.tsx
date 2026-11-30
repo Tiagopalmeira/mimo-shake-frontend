@@ -6,12 +6,13 @@ import type { Conflict, ConflictOption, SyncDevice, Unit } from '@/lib/api/types
 import { hasPerm } from '@/lib/auth/permissions';
 import { useAuth } from '@/lib/auth/session';
 import type { OutboxEntry, OutboxStatus } from '@/lib/db/db';
-import { useDeviceMeta, useOutbox, useOutboxCounts } from '@/lib/db/hooks';
+import { useDeviceMeta, useOutbox, useOutboxCounts, useSyncTimes } from '@/lib/db/hooks';
 import { displayUnit, parseQtyToBase } from '@/lib/money/quantity';
 import { syncEngine } from '@/lib/sync';
 import { acknowledgeConflict, retryFailed } from '@/lib/sync/actions';
 import { useSyncStatus } from '@/lib/sync/status';
 import { formatDateTime, formatTime, relativeFromNow } from '@/lib/util/dates';
+import { deviceState } from './deviceState';
 
 export default function SyncPage() {
   const user = useAuth((s) => s.user);
@@ -84,6 +85,10 @@ function ThisDevice() {
   const meta = useDeviceMeta();
   const counts = useOutboxCounts();
   const st = useSyncStatus();
+  const times = useSyncTimes();
+  // Depois de recarregar o app, o estado em memória volta vazio: o último envio/pull fica gravado no Dexie.
+  const lastPush = st.lastSyncAt ? new Date(st.lastSyncAt).toISOString() : (times.lastPushAt ?? null);
+  const lastPull = st.lastPullAt ? new Date(st.lastPullAt).toISOString() : (times.lastPullAt ?? null);
   const [busy, setBusy] = useState(false);
   return (
     <section aria-label="Este aparelho" className="card flex flex-wrap items-center gap-4">
@@ -96,8 +101,7 @@ function ThisDevice() {
           {counts.conflict} com aviso
         </div>
         <div className="text-xs text-muted">
-          Último envio: {st.lastSyncAt ? relativeFromNow(new Date(st.lastSyncAt).toISOString()) : '—'} · Catálogo atualizado:{' '}
-          {st.lastPullAt ? relativeFromNow(new Date(st.lastPullAt).toISOString()) : '—'}
+          Último envio: {lastPush ? relativeFromNow(lastPush) : '—'} · Catálogo atualizado: {lastPull ? relativeFromNow(lastPull) : '—'}
           {st.lastError ? ` · último erro: ${st.lastError}` : ''}
         </div>
       </div>
@@ -122,6 +126,7 @@ function Devices() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['sync-devices'], queryFn: () => api.get<SyncDevice[]>('/sync/devices') });
   const meta = useDeviceMeta();
+  const localOnline = useSyncStatus((s) => s.online);
   const toggle = useMutation({
     mutationFn: (d: SyncDevice) => api.patch(`/sync/devices/${d.id}`, { status: d.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE' }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['sync-devices'] }),
@@ -131,9 +136,7 @@ function Devices() {
       {(devices) => (
         <section aria-label="Aparelhos" className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
           {devices.map((d) => {
-            const lastSeenMin = d.lastSeenAt ? (Date.now() - new Date(d.lastSeenAt).getTime()) / 60000 : Infinity;
-            const color = d.status === 'REVOKED' ? '#8C1D16' : lastSeenMin < 5 ? '#1E7A4C' : lastSeenMin < 60 ? '#1F5FBF' : '#9A8F88';
-            const state = d.status === 'REVOKED' ? 'Bloqueado' : lastSeenMin < 5 ? 'Online' : `Visto ${relativeFromNow(d.lastSeenAt)}`;
+            const { label: state, color } = deviceState(d, { isThis: d.id === meta.deviceId, localOnline });
             return (
               <div key={d.id} className="flex items-start gap-3 rounded-2xl border border-line bg-white px-4 py-3.5">
                 <span className="mt-1 h-3 w-3 flex-none rounded-full" style={{ background: color }} aria-hidden="true" />

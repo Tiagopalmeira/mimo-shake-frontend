@@ -1,5 +1,5 @@
 import type { User } from '@/lib/api/types';
-import { type MimoDB, getSettings, setMeta } from '@/lib/db/db';
+import { type MimoDB, getMeta, getSettings, setMeta } from '@/lib/db/db';
 import { PASSWORD_ITERATIONS, createVerifier, verifySecret } from './crypto';
 
 // Login offline: só para quem já entrou online NESTE aparelho, dentro de offlineSessionHours
@@ -54,3 +54,28 @@ export const OFFLINE_LOGIN_MESSAGES: Record<'unknown' | 'expired' | 'wrong' | 'i
   wrong: 'E-mail ou senha incorretos.',
   inactive: 'Usuário desativado.',
 };
+
+/**
+ * Sessão local para reabrir o app sem internet: o último usuário que entrou (e não tocou em "Sair"),
+ * dentro de `offlineSessionHours` desde o último login online. Não pede senha — o aparelho continua
+ * vendendo; as operações ficam na fila até a conexão voltar.
+ */
+export async function restoreLocalSession(d: MimoDB, now = Date.now()): Promise<{ user: User } | null> {
+  const email = await getMeta<string>(d, 'sessionEmail');
+  if (!email) return null;
+  const row = await d.authCache.get(normalizeEmail(email));
+  if (!row || !row.user.active) return null;
+  const settings = await getSettings(d);
+  if (!isOfflineLoginValid(row.lastOnlineLoginAt, settings.offlineSessionHours, now)) return null;
+  return { user: row.user };
+}
+
+/** Refresh aceito pelo servidor: a sessão foi confirmada online agora (renova a validade offline). */
+export async function touchOnlineSession(d: MimoDB, user: User, now = Date.now()): Promise<void> {
+  const email = normalizeEmail(user.email);
+  const row = await d.authCache.get(email);
+  if (!row) return;
+  const at = new Date(now).toISOString();
+  await d.authCache.put({ ...row, user, lastOnlineLoginAt: at });
+  await setMeta(d, 'lastOnlineLoginAt', at);
+}

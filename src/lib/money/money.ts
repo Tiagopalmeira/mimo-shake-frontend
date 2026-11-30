@@ -74,7 +74,18 @@ export function sumCents(values: number[]): number {
   return values.reduce((t, v) => t + v, 0);
 }
 
-/** Percentual com uma casa, vírgula decimal: 12.345 → "12,3%" */
+/** Número em pt-BR: vírgula decimal e ponto de milhar. 1348.25 → "1.348,25"; 65.8 → "65,8". */
+export function formatNumber(value: number, maxDigits = 1, minDigits = 0): string {
+  const neg = value < 0;
+  const fixed = Math.abs(value).toFixed(maxDigits);
+  const [intPart = '0', decimals = ''] = fixed.split('.');
+  let dec = decimals;
+  while (dec.length > minDigits && dec.endsWith('0')) dec = dec.slice(0, -1);
+  const out = `${groupThousands(intPart)}${dec ? `,${dec}` : ''}`;
+  return neg && out !== '0' ? `-${out}` : out;
+}
+
+/** Percentual com uma casa, vírgula decimal e milhar: 12.345 → "12,3%"; 1348 → "1.348,0%" */
 export function formatPct(pct: number, digits = 1): string {
-  return `${pct.toFixed(digits).replace('.', ',')}%`;
+  return `${formatNumber(pct, digits, digits)}%`;
 }

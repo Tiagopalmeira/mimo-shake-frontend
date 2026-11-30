@@ -5,8 +5,8 @@ import { api, errorMessage } from '@/lib/api/client';
 import type { Role, User } from '@/lib/api/types';
 import { ROLE_LABEL } from '@/lib/auth/permissions';
 import { useAuth } from '@/lib/auth/session';
+import { userFormRules } from './userRules';
 
-const ROLES: Role[] = ['ADMIN', 'MANAGER', 'CASHIER', 'STOCK'];
 const ROLE_HINT: Record<Role, string> = {
   ADMIN: 'Tudo, inclusive configurações',
   MANAGER: 'Tudo, menos configurações · aprova com PIN',
@@ -77,6 +77,7 @@ export default function UsuariosPage() {
 function UserForm({ user, onClose, onSaved }: { user: User | null; onClose: () => void; onSaved: (msg: string) => void }) {
   const qc = useQueryClient();
   const me = useAuth((s) => s.user);
+  const rules = userFormRules(me, user);
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [role, setRole] = useState<Role>(user?.role ?? 'CASHIER');
@@ -85,7 +86,7 @@ function UserForm({ user, onClose, onSaved }: { user: User | null; onClose: () =
   const [pin, setPin] = useState('');
   const pinOk = pin === '' || /^\d{4,6}$/.test(pin);
   const pwOk = user ? password === '' || password.length >= 8 : password.length >= 8;
-  const ok = name.trim().length > 1 && (user || /\S+@\S+\.\S+/.test(email)) && pinOk && pwOk;
+  const ok = !rules.readOnly && name.trim().length > 1 && (user || /\S+@\S+\.\S+/.test(email)) && pinOk && pwOk && rules.roles.includes(role);
   const save = useMutation({
     mutationFn: () =>
       user
@@ -111,9 +112,14 @@ function UserForm({ user, onClose, onSaved }: { user: User | null; onClose: () =
           Cancelar
         </button>
       </div>
+      {rules.readOnly ? (
+        <div role="note" className="rounded-xl bg-warn-soft px-3 py-2 text-sm font-semibold text-warn-ink">
+          Somente um administrador pode alterar dados, senha, PIN ou perfil de um administrador.
+        </div>
+      ) : null}
       <label className="flex flex-col gap-1">
         <span className="lbl">Nome</span>
-        <input className="in" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <input className="in disabled:bg-cream" value={name} disabled={rules.readOnly} onChange={(e) => setName(e.target.value)} maxLength={80} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="lbl">E-mail</span>
@@ -121,46 +127,53 @@ function UserForm({ user, onClose, onSaved }: { user: User | null; onClose: () =
       </label>
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
         <legend className="lbl mb-1">Perfil</legend>
-        {ROLES.map((r) => (
+        {(rules.readOnly ? [role] : rules.roles).map((r) => (
           <label key={r} className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${role === r ? 'border-berry bg-berry-soft' : 'border-line'}`}>
-            <input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} className="h-5 w-5" />
+            <input type="radio" name="role" checked={role === r} disabled={!rules.canChangeRole} onChange={() => setRole(r)} className="h-5 w-5" />
             <span>
               <strong>{ROLE_LABEL[r]}</strong>
               <span className="block text-xs text-muted">{ROLE_HINT[r]}</span>
             </span>
           </label>
         ))}
+        {user && user.id === me?.id ? <span className="text-xs text-muted">Você não pode alterar o próprio perfil.</span> : null}
       </fieldset>
-      <label className="flex flex-col gap-1">
-        <span className="lbl">{user ? 'Nova senha (deixe em branco para manter)' : 'Senha (mínimo 8 caracteres)'}</span>
-        <input className="in" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="lbl">{user ? 'Novo PIN de aprovação (4 a 6 dígitos, opcional)' : 'PIN de aprovação (4 a 6 dígitos, opcional)'}</span>
-        <input
-          className="in tracking-[.3em]"
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-        />
-        <span className="text-xs text-muted">Usado por gerentes para liberar desconto acima do limite, sangria, diferença de caixa e cancelamento.</span>
-      </label>
-      {user ? (
-        <label className="flex min-h-[44px] items-center gap-3">
-          <input type="checkbox" className="h-5 w-5" checked={active} disabled={user.id === me?.id} onChange={(e) => setActive(e.target.checked)} />
-          <span>Usuário ativo {user.id === me?.id ? '(você não pode desativar a si mesmo)' : ''}</span>
-        </label>
-      ) : null}
+      {rules.readOnly ? null : (
+        <>
+          <label className="flex flex-col gap-1">
+            <span className="lbl">{user ? 'Nova senha (deixe em branco para manter)' : 'Senha (mínimo 8 caracteres)'}</span>
+            <input className="in" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="lbl">{user ? 'Novo PIN de aprovação (4 a 6 dígitos, opcional)' : 'PIN de aprovação (4 a 6 dígitos, opcional)'}</span>
+            <input
+              className="in tracking-[.3em]"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+            <span className="text-xs text-muted">Usado por gerentes para liberar desconto acima do limite, sangria, diferença de caixa e cancelamento.</span>
+          </label>
+          {user ? (
+            <label className="flex min-h-[44px] items-center gap-3">
+              <input type="checkbox" className="h-5 w-5" checked={active} disabled={!rules.canDeactivate} onChange={(e) => setActive(e.target.checked)} />
+              <span>Usuário ativo {user.id === me?.id ? '(você não pode desativar a si mesmo)' : ''}</span>
+            </label>
+          ) : null}
+        </>
+      )}
       {save.error ? (
         <div role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm font-semibold text-bad-ink">
           {errorMessage(save.error)}
         </div>
       ) : null}
-      <button type="button" className="btn-action h-14 bg-ink" disabled={!ok || save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? 'Salvando…' : !pwOk ? 'Senha precisa de 8 caracteres' : !pinOk ? 'PIN precisa de 4 a 6 dígitos' : user ? 'Salvar alterações' : 'Cadastrar usuário'}
-      </button>
+      {rules.readOnly ? null : (
+        <button type="button" className="btn-action h-14 bg-ink" disabled={!ok || save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? 'Salvando…' : !pwOk ? 'Senha precisa de 8 caracteres' : !pinOk ? 'PIN precisa de 4 a 6 dígitos' : user ? 'Salvar alterações' : 'Cadastrar usuário'}
+        </button>
+      )}
     </section>
   );
 }

@@ -3,12 +3,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Chip, MoneyField } from '@/components/fields';
 import { QueryView, Toast } from '@/components/states';
 import { api, errorMessage } from '@/lib/api/client';
+import { useAuth } from '@/lib/auth/session';
+import { db } from '@/lib/db/db';
+import { useOpenSession } from '@/lib/db/hooks';
+import { syncEngine } from '@/lib/sync';
 import type { Installment, PayableMethod, PayablesFilter, PayablesSummary, Supplier } from '@/lib/api/types';
 import { digitsToCents } from '@/lib/money/keypad';
 import { formatBRL } from '@/lib/money/money';
 import { formatDate, todayYMD, ymdToBR } from '@/lib/util/dates';
 import { newId } from '@/lib/util/id';
 import { dueText, splitInstallments } from './installments';
+import { NO_CASH_SESSION_MESSAGE, payInstallment } from './payInstallment';
 
 const TILES: { key: PayablesFilter; label: string; fg: string; bg: string }[] = [
   { key: 'late', label: 'Atrasadas', fg: '#8C1D16', bg: '#FBE4E2' },
@@ -178,12 +183,27 @@ function Detail({ inst, onPaid }: { inst: Installment; onPaid: (msg: string) => 
   const v = digitsToCents(digits);
   const fee = digitsToCents(feeDigits);
   const owed = inst.openCents + fee;
-  const payOk = v > 0 && v <= owed;
+  const user = useAuth((s) => s.user);
+  const session = useOpenSession();
+  // "Dinheiro do caixa" sai da gaveta: só com o caixa deste aparelho aberto.
+  const cashBlocked = method === 'CASH' && session === null;
+  const payOk = v > 0 && v <= owed && !cashBlocked;
   const pay = useMutation({
     mutationFn: () =>
-      api.post(`/payables/installments/${inst.id}/payments`, { paymentId: newId(), amountCents: v, feesCents: fee, method }),
+      payInstallment(api, db, {
+        inst,
+        amountCents: v,
+        feesCents: fee,
+        method,
+        userName: user?.name ?? '',
+        flush: () => syncEngine.syncNow(),
+      }),
     onSuccess: () => {
-      onPaid(`${inst.supplierName ?? inst.description}: pagamento de ${formatBRL(v)} em ${METHOD_TEXT[method]} registrado como saída financeira.`);
+      onPaid(
+        method === 'CASH'
+          ? `${inst.supplierName ?? inst.description}: pagamento de ${formatBRL(v)} saiu da gaveta (${session?.registerName ?? 'caixa'}) e entra no fechamento do caixa.`
+          : `${inst.supplierName ?? inst.description}: pagamento de ${formatBRL(v)} em ${METHOD_TEXT[method]} registrado como saída financeira.`,
+      );
       setDigits('');
       setFeeDigits('');
     },
@@ -193,8 +213,8 @@ function Detail({ inst, onPaid }: { inst: Installment; onPaid: (msg: string) => 
     : v > owed
       ? `Valor maior que o devido (${formatBRL(owed)})`
       : v === owed
-        ? `Sai ${formatBRL(v)} do financeiro · conta fica PAGA`
-        : `Sai ${formatBRL(v)} do financeiro · continua faltando ${formatBRL(owed - v)}`;
+        ? `Sai ${formatBRL(v)} ${method === 'CASH' ? 'da gaveta do caixa' : 'do financeiro'} · conta fica PAGA`
+        : `Sai ${formatBRL(v)} ${method === 'CASH' ? 'da gaveta do caixa' : 'do financeiro'} · continua faltando ${formatBRL(owed - v)}`;
   const infoCls = v > owed ? 'bg-bad-soft text-bad-ink' : v ? 'bg-berry-soft text-berry-ink' : 'bg-cream text-body';
 
   return (
@@ -244,6 +264,11 @@ function Detail({ inst, onPaid }: { inst: Installment; onPaid: (msg: string) => 
               </Chip>
             ))}
           </div>
+          {cashBlocked ? (
+            <div role="alert" className="rounded-xl bg-warn-soft px-3 py-2.5 text-sm font-semibold text-warn-ink">
+              {NO_CASH_SESSION_MESSAGE}
+            </div>
+          ) : null}
           <MoneyField
             label="Juros / multa (se tiver)"
             labelClassName="lbl"
@@ -266,7 +291,15 @@ function Detail({ inst, onPaid }: { inst: Installment; onPaid: (msg: string) => 
             disabled={!payOk || pay.isPending}
             onClick={() => pay.mutate()}
           >
-            {pay.isPending ? 'Registrando…' : !v ? 'Digite o valor pago' : v > owed ? 'Valor inválido' : `Confirmar pagamento de ${formatBRL(v)}`}
+            {pay.isPending
+              ? 'Registrando…'
+              : cashBlocked
+                ? 'Abra o caixa ou escolha outra forma'
+                : !v
+                  ? 'Digite o valor pago'
+                  : v > owed
+                    ? 'Valor inválido'
+                    : `Confirmar pagamento de ${formatBRL(v)}`}
           </button>
         </div>
       ) : null}

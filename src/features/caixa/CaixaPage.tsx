@@ -650,7 +650,11 @@ const MOVE_LABEL: Record<string, string> = {
   SANGRIA: 'Sangria',
   SUPRIMENTO: 'Suprimento',
   REFUND: 'Estorno',
+  PAYABLE_PAYMENT: 'Pagamento de conta',
 };
+
+/** Movimentos que tiram dinheiro da gaveta. */
+const OUT_TYPES = new Set(['SANGRIA', 'REFUND', 'PAYABLE_PAYMENT']);
 
 function SessionSummaryDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const q = useQuery({
@@ -686,11 +690,11 @@ function SessionSummaryDialog({ id, onClose }: { id: string; onClose: () => void
                   <span className="num w-11 text-muted">{formatTime(m.createdAt)}</span>
                   <span className="flex-1">
                     {MOVE_LABEL[m.type] ?? m.type}
-                    {m.reason ? ` · ${m.reason}` : ''}
+                    {m.reason ? ` · ${m.type === 'PAYABLE_PAYMENT' ? m.reason.replace(/^Pagamento de conta:\s*/, '') : m.reason}` : ''}
                     {m.userName ? ` (${m.userName})` : ''}
                   </span>
-                  <span className={`num font-semibold ${m.type === 'SANGRIA' || m.type === 'REFUND' ? 'text-bad-ink' : ''}`}>
-                    {formatBRL(m.type === 'SANGRIA' || m.type === 'REFUND' ? -Math.abs(m.amountCents) : m.amountCents)}
+                  <span className={`num font-semibold ${OUT_TYPES.has(m.type) ? 'text-bad-ink' : ''}`}>
+                    {formatBRL(OUT_TYPES.has(m.type) ? -Math.abs(m.amountCents) : m.amountCents)}
                   </span>
                 </div>
               ))}
