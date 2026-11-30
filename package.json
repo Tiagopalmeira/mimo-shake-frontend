@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Mimo Shake — PDV + ERP offline-first (PWA)",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite",
