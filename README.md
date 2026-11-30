@@ -45,7 +45,7 @@ O arquivo `render.yaml` já descreve o site estático:
 
 1. No Render: **New → Blueprint** e escolha este repositório (ou **New → Static Site** com
    build `npm ci && npm run build` e publish `dist`).
-2. Defina `VITE_API_URL` com a URL pública da API (ela não fica no repositório).
+2. Defina `API_URL` (ou `VITE_API_URL`) com a URL pública da API, sem `/` no fim (ela não fica no repositório).
 3. A regra de rewrite `/* → /index.html` já está no `render.yaml` (rotas do React Router).
 4. No backend, inclua o domínio do Render na lista de origens do CORS.
 

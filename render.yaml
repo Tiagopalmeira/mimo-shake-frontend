@@ -6,7 +6,7 @@ services:
     staticPublishPath: ./dist
     pullRequestPreviewsEnabled: false
     envVars:
-      - key: VITE_API_URL
+      - key: API_URL
         sync: false
     headers:
       - path: /sw.js

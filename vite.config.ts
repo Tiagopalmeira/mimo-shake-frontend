@@ -4,7 +4,11 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
+// Endereço da API: aceita VITE_API_URL ou API_URL (como configurado no Render). Sem barra no fim.
+const apiUrl = (process.env.VITE_API_URL || process.env.API_URL || '').trim().replace(/\/+$/, '');
+
 export default defineConfig({
+  define: apiUrl ? { 'import.meta.env.VITE_API_URL': JSON.stringify(apiUrl) } : {},
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
