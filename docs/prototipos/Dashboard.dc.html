@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:20px}
+.k{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.kl{font-size:13px;color:#6B5F57;font-weight:600}
+.kv{font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.ks{font-size:12px;color:#6B5F57}
+.att{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;text-decoration:none;color:#211A16;background:#fff;border:1px solid #E4DDD4}
+.att:hover{border-color:#B8295E;color:#211A16}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html" class="on">Dashboard</a>
+    <a href="RelatorioDia.dc.html">Relatório do dia</a>
+    <a href="Caixa.dc.html">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html">Estoque</a>
+    <a href="ContasPagar.dc.html">Contas a pagar</a>
+    <a href="Sync.dc.html">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+      <div>
+        <h1 class="h" style="margin: 0; font-size: 32px">Olá, Carlos</h1>
+        <div style="font-size: 14px; color: #6B5F57; margin-top: 4px">{{periodNote}}</div>
+      </div>
+      <div style="display: flex; gap: 6px; background: #fff; border: 1px solid #E4DDD4; border-radius: 999px; padding: 4px">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+      </div>
+    </div>
+
+    <section aria-label="Precisa de você" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px">
+      <a class="att" href="ContasPagar.dc.html"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C0392B; flex: none"></span><span style="flex: 1"><strong>2 contas atrasadas</strong><br><span class="num" style="font-size: 13px; color: #6B5F57">R$ 612,00 · pagar</span></span><span aria-hidden="true">›</span></a>
+      <a class="att" href="Estoque.dc.html"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C0392B; flex: none"></span><span style="flex: 1"><strong>4 itens para comprar</strong><br><span style="font-size: 13px; color: #6B5F57">Copo 700 ml zerado</span></span><span aria-hidden="true">›</span></a>
+      <a class="att" href="Sync.dc.html"><span style="width: 10px; height: 10px; border-radius: 50%; background: #D4621A; flex: none"></span><span style="flex: 1"><strong>3 decisões pendentes</strong><br><span style="font-size: 13px; color: #6B5F57">de vendas feitas sem internet</span></span><span aria-hidden="true">›</span></a>
+      <a class="att" href="RelatorioDia.dc.html"><span style="width: 10px; height: 10px; border-radius: 50%; background: #1F5FBF; flex: none"></span><span style="flex: 1"><strong>6 sugestões de melhoria</strong><br><span style="font-size: 13px; color: #6B5F57">no relatório de ontem</span></span><span aria-hidden="true">›</span></a>
+    </section>
+
+    <section aria-label="Números" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+        <div class="k"><span class="kl">{{k.label}}</span><span class="kv">{{k.value}}</span><span style="{{k.subStyle}}">{{k.sub}}</span></div>
+      </sc-for>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px">
+      <section class="card" style="flex: 2 1 440px">
+        <h2 class="h" style="margin: 0 0 16px; font-size: 18px">{{chartTitle}}</h2>
+        <div role="img" aria-label="{{chartTitle}}" style="height: 200px; display: flex; gap: 8px; align-items: stretch">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="9">
+            <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; color: #6B5F57; min-width: 0">
+              <span class="num" style="color: #211A16; font-weight: 700; white-space: nowrap">{{b.top}}</span>
+              <div style="{{b.style}}"></div>
+              <span>{{b.label}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section class="card" style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px">
+        <h2 class="h" style="margin: 0 0 4px; font-size: 18px">Como pagaram</h2>
+        <sc-for list="{{mix}}" as="m" hint-placeholder-count="4">
+          <div style="font-size: 14px"><div style="display: flex; justify-content: space-between"><span>{{m.label}}</span><span class="num" style="font-weight: 700">{{m.pct}}</span></div><div style="height: 8px; background: #F1ECE6; border-radius: 4px; margin-top: 4px"><div style="{{m.bar}}"></div></div></div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section class="card" style="flex: 1 1 380px">
+        <h2 class="h" style="margin: 0 0 10px; font-size: 18px">Mais vendidos</h2>
+        <sc-for list="{{top}}" as="t" hint-placeholder-count="4">
+          <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px"><span>{{t.name}}</span><span class="num"><span style="color: #6B5F57">{{t.qty}}</span> · <strong>{{t.value}}</strong></span></div>
+        </sc-for>
+      </section>
+      <section style="flex: 1 1 340px; background: #2B1D18; color: #F7EFE9; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #CDBFB6">{{resTitle}}</span>
+        <span class="h num" style="font-size: 34px; font-weight: 800">{{resValue}}</span>
+        <span class="num" style="font-size: 14px; line-height: 1.8; color: #E6DAD3; white-space: pre-line">{{resLines}}</span>
+        <span style="font-size: 12px; color: #CDBFB6">Faturamento não é lucro: o custo sai das fichas técnicas dos produtos.</span>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+var DATA = {
+  hoje: {
+    note: 'Domingo, 30/11 · caixas fechados às 22:14',
+    kpis: [['Faturamento', 'R$ 4.125,90', '▲ 11,4% vs domingo passado', 1], ['Vendas', '86', 'ticket médio R$ 47,97', 0], ['Recebido', 'R$ 4.305,90', 'vendas + R$ 180,00 a receber', 0], ['Despesas pagas', 'R$ 1.040,00', 'Laticínios Serra + gás', 0], ['Diferença de caixa', '− R$ 1,90', 'Caixa 01 − 2,40 · Tablet + 0,50', -1]],
+    chart: 'Vendas por hora', bars: [['13h', 4], ['14h', 9], ['15h', 16], ['16h', 18], ['17h', 12], ['18h', 9], ['19h', 8], ['20h', 6], ['21h', 4]], money: false,
+    mix: [['PIX', 39], ['Crédito', 23], ['Dinheiro', 22], ['Débito', 16]],
+    top: [['Sorvete no peso', '61,3 kg', 'R$ 1.832,90'], ['Milkshake 500 ml', '48 un', 'R$ 960,00'], ['Milkshake 700 ml', '31 un', 'R$ 775,00'], ['Milkshake 300 ml', '22 un', 'R$ 330,00']],
+    res: ['Lucro bruto de hoje', 'R$ 2.714,92', 'R$ 4.125,90 faturamento\n− R$ 1.410,98 custo dos produtos']
+  },
+  semana: {
+    note: '24/11 a 30/11 · 7 dias',
+    kpis: [['Faturamento', 'R$ 21.870,40', '▲ 8,2% vs semana anterior', 1], ['Vendas', '462', 'ticket médio R$ 47,34', 0], ['Recebido', 'R$ 22.150,40', 'vendas + contas a receber', 0], ['Despesas pagas', 'R$ 6.480,00', '9 pagamentos', 0], ['Diferença de caixa', '− R$ 7,30', '2 fechamentos com falta', -1]],
+    chart: 'Faturamento por dia', bars: [['Seg', 198000], ['Ter', 214000], ['Qua', 231000], ['Qui', 256000], ['Sex', 348000], ['Sáb', 527450], ['Dom', 412590]], money: true,
+    mix: [['PIX', 36], ['Crédito', 24], ['Dinheiro', 24], ['Débito', 16]],
+    top: [['Sorvete no peso', '318,4 kg', 'R$ 9.520,16'], ['Milkshake 500 ml', '262 un', 'R$ 5.240,00'], ['Milkshake 700 ml', '171 un', 'R$ 4.275,00'], ['Milkshake 300 ml', '120 un', 'R$ 1.800,00']],
+    res: ['Lucro bruto da semana', 'R$ 14.434,46', 'R$ 21.870,40 faturamento\n− R$ 7.435,94 custo dos produtos']
+  },
+  mes: {
+    note: 'Novembro de 2026 · até hoje',
+    kpis: [['Faturamento', 'R$ 68.420,00', '▲ 5,1% vs outubro', 1], ['Vendas', '1.441', 'ticket médio R$ 47,48', 0], ['Recebido', 'R$ 69.110,00', 'vendas + contas a receber', 0], ['Despesas pagas', 'R$ 21.300,00', 'aluguel, folha, fornecedores', 0], ['A pagar em aberto', 'R$ 4.870,00', 'R$ 612,00 atrasados', -1]],
+    chart: 'Faturamento por semana', bars: [['1ª sem', 1421000], ['2ª sem', 1588000], ['3ª sem', 1645960], ['4ª sem', 2187040]], money: true,
+    mix: [['PIX', 34], ['Crédito', 25], ['Dinheiro', 25], ['Débito', 16]],
+    top: [['Sorvete no peso', '1.002,1 kg', 'R$ 29.962,79'], ['Milkshake 500 ml', '812 un', 'R$ 16.240,00'], ['Milkshake 700 ml', '540 un', 'R$ 13.500,00'], ['Milkshake 300 ml', '396 un', 'R$ 5.940,00']],
+    res: ['Resultado de novembro', 'R$ 22.170,00', 'R$ 68.420,00 faturamento\n− R$ 24.950,00 custo dos produtos\n− R$ 21.300,00 despesas pagas']
+  }
+};
+function short(c) { return c >= 100000 ? 'R$ ' + (c / 100000).toFixed(1).replace('.', ',') + ' mil' : 'R$ ' + Math.round(c / 100); }
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { period: 'hoje' }; }
+  renderVals() {
+    var s = this.state, self = this, d = DATA[s.period];
+    var max = Math.max.apply(null, d.bars.map(function (b) { return b[1]; }));
+    return {
+      periodNote: d.note,
+      periods: [['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(function (p) {
+        var on = p[0] === s.period;
+        return { label: p[1], style: 'height: 38px; padding: 0 16px; border-radius: 999px; border: 0; font-weight: 700; ' + (on ? 'background: #211A16; color: #fff' : 'background: transparent; color: #211A16'), pick: function () { self.setState({ period: p[0] }); } };
+      }),
+      kpis: d.kpis.map(function (k) {
+        return { label: k[0], value: k[1], sub: k[2], subStyle: 'font-size: 13px; font-weight: 600; color: ' + (k[3] > 0 ? '#15593A' : k[3] < 0 ? '#8C1D16' : '#6B5F57') };
+      }),
+      chartTitle: d.chart,
+      bars: d.bars.map(function (b) {
+        var top = b[1] === max;
+        return { label: b[0], top: d.money ? short(b[1]) : String(b[1]), style: 'width: 100%; border-radius: 6px 6px 0 0; height: ' + Math.max(4, Math.round(b[1] / max * 150)) + 'px; background: ' + (top ? '#B8295E' : '#E9A0B8') };
+      }),
+      mix: d.mix.map(function (m) { return { label: m[0], pct: m[1] + '%', bar: 'height: 8px; border-radius: 4px; background: #B8295E; width: ' + m[1] + '%' }; }),
+      top: d.top.map(function (t) { return { name: t[0], qty: t[1], value: t[2] }; }),
+      resTitle: d.res[0], resValue: d.res[1], resLines: d.res[2]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estoque</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+input{font:inherit}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:20px}
+.key{height:52px;border-radius:12px;border:1px solid #E4DDD4;background:#fff;font-size:22px;font-weight:600;color:#211A16}
+.act{flex:1 1 120px;min-height:72px;border-radius:14px;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.act small{font-size:12px;font-weight:500}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html">Dashboard</a>
+    <a href="RelatorioDia.dc.html">Relatório do dia</a>
+    <a href="Caixa.dc.html">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html" class="on">Estoque</a>
+    <a href="ContasPagar.dc.html">Contas a pagar</a>
+    <a href="Sync.dc.html">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+      <h1 class="h" style="margin: 0; font-size: 32px">Estoque</h1>
+      <span style="font-size: 14px; color: #6B5F57">Vendas baixam os insumos sozinhas, pela ficha técnica de cada produto</span>
+    </div>
+
+    <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #E3F2EA; color: #15593A; border-radius: 12px; padding: 12px 16px; font-weight: 600">{{toast}}</div>
+    </sc-if>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+      <label for="q" style="position: absolute; left: -9999px">Buscar item</label>
+      <input id="q" type="search" value="{{query}}" onChange="{{onQuery}}" placeholder="Buscar item" style="height: 44px; border: 1px solid #D9D0C5; border-radius: 12px; padding: 0 14px; flex: 0 1 260px; background: #fff">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button></sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-label="Itens" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><p style="color: #6B5F57">Nenhum item encontrado.</p></sc-if>
+        <sc-for list="{{items}}" as="i" hint-placeholder-count="8">
+          <button type="button" onClick="{{i.pick}}" style="{{i.style}}">
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-weight: 700">{{i.name}}</span>
+              <span style="display: block; font-size: 13px; color: #6B5F57">{{i.group}} · mínimo {{i.min}}</span>
+              <span style="display: block; height: 6px; background: #F1ECE6; border-radius: 3px; margin-top: 8px; overflow: hidden"><span style="{{i.barStyle}}"></span></span>
+            </span>
+            <span style="text-align: right">
+              <span class="num h" style="display: block; font-size: 22px; font-weight: 800">{{i.saldo}}</span>
+              <span style="{{i.tagStyle}}">{{i.tag}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </section>
+
+      <section class="card" aria-label="Item selecionado" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px">
+        <div>
+          <div style="font-size: 13px; color: #6B5F57">{{sel.group}}</div>
+          <h2 class="h" style="margin: 2px 0 0; font-size: 26px">{{sel.name}}</h2>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div style="background: #F4F1EC; border-radius: 12px; padding: 12px"><div style="font-size: 12px; color: #6B5F57">Tem agora</div><div class="num h" style="font-size: 26px; font-weight: 800">{{sel.saldo}}</div></div>
+          <div style="background: #F4F1EC; border-radius: 12px; padding: 12px"><div style="font-size: 12px; color: #6B5F57">Usa por dia</div><div class="num h" style="font-size: 26px; font-weight: 800">{{sel.perDay}}</div></div>
+          <div style="{{sel.daysBox}}"><div style="font-size: 12px">Dá para</div><div class="num h" style="font-size: 26px; font-weight: 800">{{sel.days}}</div></div>
+        </div>
+        <div style="font-size: 14px; color: #4F443D"><strong>Sai do estoque em:</strong> {{sel.usedIn}}</div>
+
+        <sc-if value="{{noAction}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" class="act" onClick="{{startIn}}" style="border: 0; background: #1E7A4C; color: #fff">+ Entrada<small>chegou mercadoria</small></button>
+            <button type="button" class="act" onClick="{{startLoss}}" style="border: 0; background: #8E1F48; color: #fff">− Perda<small>vencido, quebrou</small></button>
+            <button type="button" class="act" onClick="{{startCount}}" style="border: 1px solid #D9D0C5; background: #fff; color: #211A16">Contagem<small>acertar com o real</small></button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{hasAction}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 2px solid #211A16; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; justify-content: space-between; align-items: center"><span class="h" style="font-size: 20px; font-weight: 800">{{actTitle}}</span><button type="button" onClick="{{cancelAct}}" style="border: 0; background: transparent; color: #6B5F57; font-weight: 600; padding: 8px">Cancelar</button></div>
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <input class="num h" aria-label="Quantidade" value="{{qty}}" onChange="{{onQty}}" placeholder="0" style="flex: 1; min-width: 0; height: 64px; border: 1px solid #D9D0C5; border-radius: 12px; padding: 0 14px; font-size: 34px; font-weight: 800; text-align: right">
+              <span style="font-size: 20px; color: #6B5F57">{{sel.unit}}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{keys}}" as="k" hint-placeholder-count="12"><button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}">{{k.label}}</button></sc-for>
+            </div>
+            <sc-if value="{{hasReasons}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{reasons}}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+              </div>
+            </sc-if>
+            <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600" class="num">{{actPreview}}</div>
+            <button type="button" onClick="{{confirmAct}}" style="{{actBtnStyle}}">{{actBtnLabel}}</button>
+          </div>
+        </sc-if>
+
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 15px">Histórico</h3>
+          <sc-for list="{{hist}}" as="h" hint-placeholder-count="4">
+            <div style="display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px">
+              <span class="num" style="color: #6B5F57; width: 88px; flex: none">{{h.t}}</span>
+              <span style="flex: 1">{{h.label}}</span>
+              <span class="num" style="{{h.style}}">{{h.q}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+var ITEMS = [
+  { id: 'c700', name: 'Copo 700 ml', group: 'Embalagens', unit: 'un', saldo: 1, min: 50, perDay: 30, usedIn: 'Milkshake 700 ml (1 por venda)',
+    hist: [{ t: '28/11 09:10', label: 'Entrada · compra C-0031', q: 200 }, { t: '29/11', label: 'Vendas (ficha técnica)', q: -160 }, { t: '30/11', label: 'Vendas (ficha técnica)', q: -51 }, { t: '30/11 15:20', label: 'Perda · amassados', q: -2 }] },
+  { id: 'c500', name: 'Copo 500 ml', group: 'Embalagens', unit: 'un', saldo: 230, min: 50, perDay: 45, usedIn: 'Milkshake 500 ml (1 por venda)' },
+  { id: 'tampa', name: 'Tampa', group: 'Embalagens', unit: 'un', saldo: 640, min: 100, perDay: 95, usedIn: 'Todos os milkshakes (1 por venda)' },
+  { id: 'canudo', name: 'Canudo', group: 'Embalagens', unit: 'un', saldo: 1200, min: 150, perDay: 95, usedIn: 'Todos os milkshakes (1 por venda)' },
+  { id: 'leite', name: 'Leite integral', group: 'Insumos', unit: 'L', saldo: 6, min: 20, perDay: 9, usedIn: 'Milkshakes (80 a 280 ml por venda)' },
+  { id: 'schoc', name: 'Sorvete base chocolate', group: 'Insumos', unit: 'kg', saldo: 18.4, min: 10, perDay: 3.2, usedIn: 'Milkshake Chocolate · Sorvete no peso' },
+  { id: 'smor', name: 'Sorvete base morango', group: 'Insumos', unit: 'kg', saldo: 7.1, min: 10, perDay: 2.4, usedIn: 'Milkshake Morango · Sorvete no peso' },
+  { id: 'gran', name: 'Granulado', group: 'Acompanhamentos', unit: 'kg', saldo: 0.4, min: 1, perDay: 0.15, usedIn: 'Self-service (vai no peso, baixa por contagem)' },
+  { id: 'agua', name: 'Água 500 ml', group: 'Revenda', unit: 'un', saldo: 46, min: 24, perDay: 12, usedIn: 'Venda direta no PDV' }
+];
+function n2s(n) { return (Math.round(n * 1000) / 1000).toString().replace('.', ','); }
+function qparse(s) { var n = parseFloat(String(s || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function chip(on) { return 'height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; ' + (on ? 'border: 1px solid #211A16; background: #211A16; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'); }
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var data = {};
+    ITEMS.forEach(function (i) {
+      data[i.id] = { saldo: i.saldo, hist: i.hist || [{ t: '30/11', label: 'Vendas (ficha técnica)', q: -i.perDay }, { t: '27/11 10:00', label: 'Entrada · compra', q: i.perDay * 6 }] };
+    });
+    this.state = { filter: 'todos', query: '', sel: 'c700', data: data, act: null, qty: '', reason: '', toast: '' };
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var low = function (i) { return s.data[i.id].saldo < i.min; };
+    var lowCount = ITEMS.filter(low).length;
+    var list = ITEMS.filter(function (i) {
+      if (s.query && i.name.toLowerCase().indexOf(s.query.toLowerCase()) < 0) return false;
+      if (s.filter === 'baixo') return low(i);
+      if (s.filter === 'todos') return true;
+      return i.group === s.filter;
+    });
+    var sel = ITEMS.find(function (i) { return i.id === s.sel; });
+    var cur = s.data[sel.id];
+    var days = cur.saldo / sel.perDay;
+    var q = qparse(s.qty);
+    var reasonList = s.act === 'loss' ? ['Vencido', 'Quebrou / derramou', 'Outro'] : [];
+    var newSaldo = s.act === 'in' ? cur.saldo + q : s.act === 'loss' ? cur.saldo - q : q;
+    var ok = s.act === 'count' ? s.qty !== '' : q > 0 && (s.act !== 'loss' || (!!s.reason && q <= cur.saldo));
+    return {
+      toast: s.toast,
+      query: s.query,
+      onQuery: function (e) { self.setState({ query: e.target.value }); },
+      filters: [['todos', 'Todos'], ['baixo', 'Abaixo do mínimo (' + lowCount + ')'], ['Insumos', 'Insumos'], ['Embalagens', 'Embalagens'], ['Acompanhamentos', 'Acompanhamentos'], ['Revenda', 'Revenda']].map(function (f) {
+        return { label: f[1], style: chip(s.filter === f[0]), pick: function () { self.setState({ filter: f[0] }); } };
+      }),
+      noItems: list.length === 0,
+      items: list.map(function (i) {
+        var sd = s.data[i.id].saldo, isLow = sd < i.min, on = i.id === s.sel;
+        var pct = Math.max(2, Math.min(100, Math.round(sd / (i.min * 2) * 100)));
+        return {
+          name: i.name, group: i.group, min: n2s(i.min) + ' ' + i.unit, saldo: n2s(sd) + ' ' + i.unit,
+          tag: isLow ? 'Comprar' : 'OK',
+          tagStyle: 'display: inline-block; margin-top: 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; ' + (isLow ? 'background: #FBE4E2; color: #8C1D16' : 'background: #E3F2EA; color: #15593A'),
+          barStyle: 'display: block; height: 6px; width: ' + pct + '%; background: ' + (isLow ? '#C0392B' : '#1E7A4C'),
+          style: 'display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 16px; background: #fff; color: #211A16; ' + (on ? 'border: 2px solid #B8295E' : 'border: 1px solid #E4DDD4'),
+          pick: function () { self.setState({ sel: i.id, act: null, qty: '', reason: '', toast: '' }); }
+        };
+      }),
+      sel: {
+        name: sel.name, group: sel.group, unit: sel.unit, usedIn: sel.usedIn,
+        saldo: n2s(cur.saldo) + ' ' + sel.unit, perDay: n2s(sel.perDay) + ' ' + sel.unit,
+        days: days < 1 ? 'menos de 1 dia' : Math.floor(days) + (Math.floor(days) === 1 ? ' dia' : ' dias'),
+        daysBox: 'border-radius: 12px; padding: 12px; ' + (days < 2 ? 'background: #FBE4E2; color: #8C1D16' : days < 4 ? 'background: #FFF3DB; color: #5C3900' : 'background: #E3F2EA; color: #15593A')
+      },
+      noAction: !s.act, hasAction: !!s.act,
+      startIn: function () { self.setState({ act: 'in', qty: '', reason: '', toast: '' }); },
+      startLoss: function () { self.setState({ act: 'loss', qty: '', reason: '', toast: '' }); },
+      startCount: function () { self.setState({ act: 'count', qty: '', reason: '', toast: '' }); },
+      cancelAct: function () { self.setState({ act: null }); },
+      actTitle: s.act === 'in' ? 'Quanto chegou?' : s.act === 'loss' ? 'Quanto perdeu?' : 'Quanto tem de verdade?',
+      qty: s.qty,
+      onQty: function (e) { self.setState({ qty: String(e.target.value).replace(/[^\d,]/g, '').slice(0, 8) }); },
+      keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map(function (k) {
+        return {
+          label: k, aria: k === '⌫' ? 'Apagar' : k === ',' ? 'Vírgula' : k,
+          press: function () {
+            var v = self.state.qty;
+            if (k === '⌫') v = v.slice(0, -1); else if (k === ',') { if (v.indexOf(',') < 0) v = (v || '0') + ','; } else v = (v + k).slice(0, 8);
+            self.setState({ qty: v });
+          }
+        };
+      }),
+      hasReasons: reasonList.length > 0,
+      reasons: reasonList.map(function (r) { return { label: r, style: chip(s.reason === r), pick: function () { self.setState({ reason: r }); } }; }),
+      actPreview: s.qty === '' ? 'Saldo atual: ' + n2s(cur.saldo) + ' ' + sel.unit
+        : s.act === 'count' ? 'Sistema: ' + n2s(cur.saldo) + ' → real: ' + n2s(q) + ' ' + sel.unit + ' (' + (q - cur.saldo >= 0 ? '+' : '') + n2s(q - cur.saldo) + ')'
+        : 'Saldo vai de ' + n2s(cur.saldo) + ' para ' + n2s(newSaldo) + ' ' + sel.unit,
+      actBtnLabel: s.qty === '' ? 'Digite a quantidade' : s.act === 'loss' && q > cur.saldo ? 'Mais do que tem' : s.act === 'loss' && !s.reason ? 'Escolha o motivo' : 'Confirmar',
+      actBtnStyle: 'height: 56px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 800; color: #fff; background: ' + (ok ? '#211A16' : '#B9AFA8'),
+      confirmAct: function () {
+        if (!ok) return;
+        var delta = newSaldo - cur.saldo;
+        var label = s.act === 'in' ? 'Entrada · manual (Carlos)' : s.act === 'loss' ? 'Perda · ' + s.reason.toLowerCase() : 'Contagem · ajuste';
+        var d = Object.assign({}, s.data);
+        d[sel.id] = { saldo: Math.round(newSaldo * 1000) / 1000, hist: [{ t: '30/11 18:40', label: label, q: Math.round(delta * 1000) / 1000 }].concat(cur.hist) };
+        self.setState({ data: d, act: null, qty: '', reason: '', toast: sel.name + ': ' + label.split(' ·')[0].toLowerCase() + ' registrada. Saldo agora ' + n2s(newSaldo) + ' ' + sel.unit + '.' });
+      },
+      hist: cur.hist.map(function (h) {
+        return { t: h.t, label: h.label, q: (h.q > 0 ? '+' : '') + n2s(h.q) + ' ' + sel.unit, style: 'font-weight: 700; color: ' + (h.q < 0 ? '#8C1D16' : '#15593A') };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

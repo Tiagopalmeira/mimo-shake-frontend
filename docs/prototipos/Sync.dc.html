@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sincronização</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:20px}
+.opt{flex:1 1 200px;min-height:64px;border-radius:14px;text-align:left;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.opt b{font-size:15px}
+.opt span{font-size:13px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html">Dashboard</a>
+    <a href="RelatorioDia.dc.html">Relatório do dia</a>
+    <a href="Caixa.dc.html">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html">Estoque</a>
+    <a href="ContasPagar.dc.html">Contas a pagar</a>
+    <a href="Sync.dc.html" class="on">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; max-width: 1100px; box-sizing: border-box">
+    <h1 class="h" style="margin: 0; font-size: 32px">Sincronização</h1>
+
+    <section style="{{bannerStyle}}">
+      <span class="h" style="font-size: 24px; font-weight: 800">{{bannerTitle}}</span>
+      <span style="font-size: 15px">{{bannerText}}</span>
+    </section>
+
+    <section aria-label="Aparelhos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
+      <sc-for list="{{terminals}}" as="t" hint-placeholder-count="4">
+        <div style="background: #fff; border: 1px solid #E4DDD4; border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start">
+          <span style="{{t.dot}}"></span>
+          <span><strong>{{t.name}}</strong><br><span style="font-size: 13px; color: #4F443D">{{t.state}}</span><br><span style="font-size: 12px; color: #6B5F57">{{t.detail}}</span></span>
+        </div>
+      </sc-for>
+    </section>
+
+    <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #E3F2EA; color: #15593A; border-radius: 12px; padding: 12px 16px; font-weight: 600">{{toast}}</div>
+    </sc-if>
+
+    <sc-for list="{{issues}}" as="i" hint-placeholder-count="3">
+      <article class="card" style="display: flex; flex-direction: column; gap: 12px; border-left: 6px solid #D4621A">
+        <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+          <strong style="font-size: 17px">{{i.title}}</strong>
+          <span style="font-size: 13px; color: #6B5F57">{{i.meta}}</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4F443D">{{i.text}}</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <sc-for list="{{i.options}}" as="o" hint-placeholder-count="2">
+            <button type="button" class="opt" onClick="{{o.pick}}" style="{{o.style}}"><b>{{o.label}}</b><span>{{o.hint}}</span></button>
+          </sc-for>
+        </div>
+      </article>
+    </sc-for>
+
+    <section class="card" style="display: flex; flex-direction: column; gap: 10px">
+      <button type="button" onClick="{{toggleQueue}}" aria-expanded="{{queueOpen}}" style="border: 0; background: transparent; padding: 0; text-align: left; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; color: #211A16"><span>Fila técnica · {{queueCount}} operações hoje</span><span>{{queueArrow}}</span></button>
+      <sc-if value="{{queueShown}}" hint-placeholder-val="{{ false }}">
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; min-width: 640px; font-size: 14px">
+            <thead><tr style="text-align: left; color: #6B5F57; font-size: 12px; text-transform: uppercase; letter-spacing: .04em"><th style="padding: 10px 8px; font-weight: 600">Operação</th><th style="padding: 10px 8px; font-weight: 600">Aparelho</th><th style="padding: 10px 8px; font-weight: 600">Hora</th><th style="padding: 10px 8px; font-weight: 600">Situação</th></tr></thead>
+            <tbody>
+              <sc-for list="{{queue}}" as="q" hint-placeholder-count="5">
+                <tr style="border-top: 1px solid #F1ECE6"><td style="padding: 10px 8px">{{q.op}}</td><td style="padding: 10px 8px">{{q.dev}}</td><td class="num" style="padding: 10px 8px">{{q.t}}</td><td style="padding: 10px 8px"><span style="{{q.style}}">{{q.st}}</span></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+var ISSUES = [
+  { id: 'stock', title: 'Copo 700 ml ficou negativo', meta: 'Tablet · Marina · venda feita sem internet às 15:48',
+    text: 'A venda de 2 milkshakes de 700 ml (R$ 50,00, PIX) já está garantida. Mas o sistema tinha só 1 copo — o estoque ficaria em −1. Provavelmente chegou mercadoria que não foi lançada.',
+    options: [['Lançar a entrada que faltou', 'vai para o Estoque já preenchido', 'Entrada de copos lançada. Estoque do Copo 700 ml corrigido.'], ['Deixar negativo e contar depois', 'entra na próxima contagem', 'Marcado para a próxima contagem de estoque.']] },
+  { id: 'price', title: 'Preço do Milkshake Nutella 500 ml mudou em dois lugares', meta: 'as duas mudanças partiram do mesmo preço (R$ 23,00)',
+    text: 'Carlos mudou para R$ 23,50 no computador às 14:30. Marina, no tablet sem internet, mudou para R$ 24,00 às 14:10. Qual vale?',
+    options: [['Manter R$ 23,50', 'Carlos · computador', 'Preço mantido em R$ 23,50. Os PDVs recebem em instantes.'], ['Usar R$ 24,00', 'Marina · tablet', 'Preço alterado para R$ 24,00. Os PDVs recebem em instantes.']] },
+  { id: 'disc', title: 'Desconto de 15% sem PIN do gerente', meta: 'Caixa 02 · Bruno · sem internet às 16:05',
+    text: 'Sem conexão, o PDV não conseguiu validar o PIN. A venda (R$ 34,00 com desconto de R$ 6,00) foi registrada e o cliente já pagou.',
+    options: [['Aprovar o desconto', 'fica registrado com seu nome', 'Desconto aprovado por Carlos.'], ['Não aprovar', 'registra como desconto indevido no relatório', 'Desconto marcado como indevido no relatório do dia.']] }
+];
+var QUEUE = [
+  ['Venda T02-000184 · R$ 56,75', 'Caixa 01', '18:21', 'Enviando'], ['Sangria R$ 300,00', 'Caixa 01', '16:40', 'Confirmada'],
+  ['Venda T04-000031 · R$ 25,00', 'Tablet', '18:09', 'Guardada no aparelho'], ['Venda T04-000029 · R$ 50,00', 'Tablet', '15:48', 'Precisa de decisão'],
+  ['Venda T02-000183 · R$ 15,00', 'Caixa 01', '18:09', 'Confirmada · reenvio ignorado']
+];
+function chipSt(st) {
+  var c = st.indexOf('Confirmada') === 0 ? ['#E3F2EA', '#15593A'] : st === 'Precisa de decisão' ? ['#FFE7CC', '#7A3E00'] : st === 'Enviando' ? ['#EAF1FB', '#173E78'] : ['#F1ECE6', '#4F443D'];
+  return 'border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; background: ' + c[0] + '; color: ' + c[1];
+}
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { done: {}, toast: '', queueOpen: false }; }
+  renderVals() {
+    var s = this.state, self = this;
+    var open = ISSUES.filter(function (i) { return !s.done[i.id]; });
+    var n = open.length;
+    var dot = function (c) { return 'width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; flex: none; background: ' + c; };
+    return {
+      bannerTitle: n ? n + (n === 1 ? ' decisão precisa de você' : ' decisões precisam de você') : 'Tudo certo',
+      bannerText: n ? 'Nenhuma venda foi perdida. São situações que o sistema não resolve sozinho sem arriscar errar.' : 'Todas as vendas e movimentos estão no servidor. Nada a fazer.',
+      bannerStyle: 'border-radius: 18px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; ' + (n ? 'background: #FFF3DB; color: #5C3900' : 'background: #E3F2EA; color: #15593A'),
+      terminals: [
+        ['Balcão · T01', 'Sincronizado', 'agora há pouco', '#1E7A4C'],
+        ['Caixa 01 · T02', 'Enviando 1 venda', 'online', '#1F5FBF'],
+        ['Caixa 02 · T03', 'Sincronizado', 'agora há pouco', '#1E7A4C'],
+        ['Tablet · T04', 'Sem internet há 12 min', '1 venda guardada no aparelho, segura', '#9A8F88']
+      ].map(function (t) { return { name: t[0], state: t[1], detail: t[2], dot: dot(t[3]) }; }),
+      toast: s.toast,
+      issues: open.map(function (i) {
+        return {
+          title: i.title, meta: i.meta, text: i.text,
+          options: i.options.map(function (o, idx) {
+            return {
+              label: o[0], hint: o[1],
+              style: idx === 0 ? 'border: 0; background: #211A16; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16',
+              pick: function () { var d = Object.assign({}, self.state.done); d[i.id] = true; self.setState({ done: d, toast: o[2] }); }
+            };
+          })
+        };
+      }),
+      queueCount: 128,
+      queueOpen: s.queueOpen ? 'true' : 'false',
+      queueShown: s.queueOpen,
+      queueArrow: s.queueOpen ? '▲' : '▼',
+      toggleQueue: function () { self.setState({ queueOpen: !self.state.queueOpen }); },
+      queue: QUEUE.map(function (q) {
+        var st = q[0].indexOf('T04-000029') >= 0 && s.done.stock ? 'Confirmada' : q[3];
+        return { op: q[0], dev: q[1], t: q[2], st: st, style: chipSt(st) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

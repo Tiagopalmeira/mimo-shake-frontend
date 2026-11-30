@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    margin: 0;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  a {
+    color: #b8295e;
+  }
+  a:hover {
+    color: #8e1f48;
+  }
+  :focus-visible {
+    outline: 3px solid #b8295e;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .h {
+    font-family: 'Bricolage Grotesque', Inter, sans-serif;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .card {
+    @apply rounded-[18px] border border-line bg-white p-5;
+  }
+  .tile {
+    @apply flex flex-col justify-between rounded-[18px] border border-line bg-white p-4 text-left text-ink hover:border-berry;
+  }
+  .key {
+    @apply enabled:active:scale-[.97] h-[68px] rounded-[14px] border border-line bg-white text-[28px] font-semibold text-ink;
+  }
+  .key-sm {
+    @apply enabled:active:scale-[.97] h-14 rounded-xl border border-line bg-white text-2xl font-semibold text-ink;
+  }
+  .in {
+    @apply h-11 rounded-[10px] border border-line-strong bg-white px-3 text-ink;
+  }
+  .lbl {
+    @apply text-[13px] font-semibold text-muted;
+  }
+  .money-input {
+    @apply h-[72px] w-full rounded-[14px] border-2 border-ink bg-white px-4 text-right text-[40px] font-extrabold text-ink;
+  }
+  .xbtn {
+    @apply flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border-0 bg-transparent text-muted hover:bg-line-faint;
+  }
+  .chip {
+    @apply enabled:active:scale-[.97] h-11 rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink;
+  }
+  .chip[aria-pressed='true'] {
+    @apply border-ink bg-ink text-white;
+  }
+  .chip-berry[aria-pressed='true'] {
+    @apply border-berry bg-berry text-white;
+  }
+  .btn {
+    @apply enabled:active:scale-[.97] inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 font-bold;
+  }
+  .btn-dark {
+    @apply btn border-0 bg-ink text-white;
+  }
+  .btn-berry {
+    @apply btn border-0 bg-berry text-white;
+  }
+  .btn-ghost {
+    @apply btn border border-line-strong bg-white font-semibold text-ink;
+  }
+  .btn-dark:disabled,
+  .btn-berry:disabled,
+  .btn-action:disabled {
+    background: #b9afa8 !important;
+  }
+  .btn-action {
+    @apply enabled:active:scale-[.97] flex min-h-[60px] items-center justify-center rounded-[14px] border-0 px-4 text-lg font-extrabold text-white;
+  }
+  .sr-only-label {
+    position: absolute;
+    left: -9999px;
+  }
+}
+
+@media print {
+  .no-print,
+  nav,
+  header.app-topbar {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-full {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .card,
+  article {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

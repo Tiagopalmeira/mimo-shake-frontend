@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caixa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+input,textarea{font:inherit}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:20px}
+.key{height:56px;border-radius:12px;border:1px solid #E4DDD4;background:#fff;font-size:24px;font-weight:600;color:#211A16}
+.big{border:0;border-radius:18px;color:#fff;text-align:left;padding:20px;display:flex;flex-direction:column;gap:6px;min-height:120px;justify-content:flex-end}
+.big b{font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:24px}
+.big span{font-size:14px;opacity:.92}
+.money{height:72px;border:2px solid #211A16;border-radius:14px;padding:0 16px;font-size:40px;font-weight:800;color:#211A16;text-align:right;width:100%;box-sizing:border-box}
+.x{width:40px;height:40px;border:0;background:transparent;color:#6B5F57;border-radius:10px}
+.x:hover{background:#F1ECE6}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html">Dashboard</a>
+    <a href="RelatorioDia.dc.html">Relatório do dia</a>
+    <a href="Caixa.dc.html" class="on">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html">Estoque</a>
+    <a href="ContasPagar.dc.html">Contas a pagar</a>
+    <a href="Sync.dc.html">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+      <div>
+        <h1 class="h" style="margin: 0; font-size: 32px">Caixa 01</h1>
+        <div style="font-size: 14px; color: #6B5F57; margin-top: 4px">Terminal T02 · Ana Souza · aberto hoje às 14:02</div>
+      </div>
+      <span style="{{statusStyle}}">{{statusLabel}}</span>
+    </div>
+
+    <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #E3F2EA; color: #15593A; border-radius: 12px; padding: 12px 16px; font-weight: 600">{{toast}}</div>
+    </sc-if>
+
+    <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <button type="button" class="big" onClick="{{openSangria}}" style="background: #8E1F48"><b>Sangria</b><span>Tirar dinheiro da gaveta</span></button>
+          <button type="button" class="big" onClick="{{openSuprimento}}" style="background: #1F5FBF"><b>Suprimento</b><span>Colocar troco na gaveta</span></button>
+          <button type="button" class="big" onClick="{{openCount}}" style="background: #211A16"><b>Fechar caixa</b><span>Contar a gaveta e conferir</span></button>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+          <section class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px">
+            <h2 class="h" style="margin: 0; font-size: 18px">Vendas deste caixa</h2>
+            <div class="num h" style="font-size: 36px; font-weight: 800">R$ 2.219,30</div>
+            <div style="font-size: 14px; color: #6B5F57">48 vendas · 3 descontos (R$ 18,00)</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px">
+              <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Dinheiro</div><div class="num" style="font-weight: 700">R$ 627,40</div></div>
+              <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">PIX</div><div class="num" style="font-weight: 700">R$ 845,10</div></div>
+              <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Débito</div><div class="num" style="font-weight: 700">R$ 390,00</div></div>
+              <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Crédito</div><div class="num" style="font-weight: 700">R$ 521,80</div></div>
+            </div>
+          </section>
+          <section class="card" style="flex: 1 1 380px; display: flex; flex-direction: column">
+            <h2 class="h" style="margin: 0 0 8px; font-size: 18px">Movimentos da gaveta</h2>
+            <sc-for list="{{moves}}" as="m" hint-placeholder-count="4">
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px; align-items: center">
+                <span class="num" style="color: #6B5F57; width: 44px">{{m.t}}</span>
+                <span style="flex: 1">{{m.label}}</span>
+                <span class="num" style="{{m.style}}">{{m.value}}</span>
+              </div>
+            </sc-for>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isMov}}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="display: flex; flex-wrap: wrap; gap: 28px; max-width: 900px">
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button type="button" class="x" onClick="{{goHome}}" aria-label="Voltar">‹</button>
+            <span class="h" style="font-size: 24px; font-weight: 800">{{movTitle}}</span>
+          </div>
+          <label for="mv" style="font-weight: 700">Valor</label>
+          <input id="mv" class="money num h" value="{{movDisplay}}" onChange="{{onMovDigits}}" placeholder="R$ 0,00">
+          <span style="font-size: 13px; font-weight: 600; color: #6B5F57">Motivo</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{movReasons}}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+          </div>
+          <sc-if value="{{isSangria}}" hint-placeholder-val="{{ true }}">
+            <label style="display: flex; flex-direction: column; gap: 6px; background: #FFF3DB; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; color: #5C3900">PIN do gerente<input type="password" value="{{movPin}}" onChange="{{onMovPin}}" placeholder="••••" style="height: 46px; border: 1px solid #E5C77F; border-radius: 10px; padding: 0 12px; font-size: 22px; letter-spacing: .3em; background: #fff"></label>
+          </sc-if>
+          <button type="button" onClick="{{confirmMov}}" style="{{movBtnStyle}}">{{movBtnLabel}}</button>
+        </div>
+        <div style="flex: 1 1 260px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+          <sc-for list="{{movKeys}}" as="k" hint-placeholder-count="12"><button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}">{{k.label}}</button></sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isCount}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button type="button" class="x" onClick="{{goHome}}" aria-label="Voltar">‹</button>
+            <span class="h" style="font-size: 24px; font-weight: 800">1. Conte a gaveta</span>
+          </div>
+          <span style="font-size: 14px; color: #4F443D; line-height: 1.5">Conte todas as notas e moedas e digite o total. O valor esperado só aparece depois — assim a contagem é honesta.</span>
+          <input class="money num h" aria-label="Dinheiro contado" value="{{countDisplay}}" onChange="{{onCountDigits}}" placeholder="R$ 0,00">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{countKeys}}" as="k" hint-placeholder-count="12"><button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}">{{k.label}}</button></sc-for>
+          </div>
+          <sc-if value="{{counted}}" hint-placeholder-val="{{ false }}">
+            <div style="{{diffBoxStyle}}">
+              <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Esperado</span><span class="num">R$ 462,40</span></div>
+              <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Contado</span><span class="num">{{countDisplay}}</span></div>
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-weight: 700">{{diffLabel}}</span><span class="num h" style="font-size: 30px; font-weight: 800">{{diffValue}}</span></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="card" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px">
+          <span class="h" style="font-size: 24px; font-weight: 800">2. Confira o resto</span>
+          <sc-for list="{{checks}}" as="c" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 12px; border: 1px solid #E4DDD4; border-radius: 14px; padding: 12px 14px">
+              <div style="flex: 1"><div style="font-weight: 700">{{c.label}}</div><div style="font-size: 13px; color: #6B5F57">{{c.hint}}</div></div>
+              <span class="num" style="font-weight: 700">{{c.value}}</span>
+              <button type="button" onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.btn}}</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{needJust}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px; background: #FFF3DB; border-radius: 14px; padding: 14px">
+              <label for="js" style="font-weight: 700; color: #5C3900">Por que a diferença?</label>
+              <textarea id="js" rows="2" value="{{just}}" onChange="{{onJust}}" placeholder="Ex.: troco dado a mais" style="border: 1px solid #E5C77F; border-radius: 10px; padding: 10px; resize: vertical"></textarea>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; color: #5C3900">PIN do gerente<input type="password" value="{{closePin}}" onChange="{{onClosePin}}" placeholder="••••" style="height: 46px; border: 1px solid #E5C77F; border-radius: 10px; padding: 0 12px; font-size: 22px; letter-spacing: .3em; background: #fff"></label>
+            </div>
+          </sc-if>
+          <button type="button" onClick="{{closeCash}}" style="{{closeBtnStyle}}">{{closeBtnLabel}}</button>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isClosed}}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="max-width: 640px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start">
+        <span style="width: 64px; height: 64px; border-radius: 50%; background: #E3F2EA; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 17l5 5 11-12" fill="none" stroke="#1E7A4C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <span class="h" style="font-size: 28px; font-weight: 800">Caixa 01 fechado</span>
+        <span class="num" style="font-size: 15px; color: #4F443D; line-height: 1.6">{{closedSummary}}</span>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <a href="RelatorioDia.dc.html" style="height: 52px; padding: 0 20px; display: flex; align-items: center; background: #211A16; color: #fff; border-radius: 12px; text-decoration: none; font-weight: 700">Ver relatório do dia</a>
+          <button type="button" onClick="{{reopen}}" style="height: 52px; padding: 0 20px; border: 1px solid #D9D0C5; background: #fff; border-radius: 12px; font-weight: 600">Abrir novo caixa</button>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+var CASH_SALES = 62740;
+function fmt(c) {
+  var s = (Math.abs(c) / 100).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (c < 0 ? '− ' : '') + 'R$ ' + s[0] + ',' + s[1];
+}
+function digitsOf(e) { return String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); }
+var CHIP = 'height: 38px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; ';
+function chip(on) { return CHIP + (on ? 'border: 1px solid #211A16; background: #211A16; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'); }
+function btn(ok, color) { return 'height: 60px; border: 0; border-radius: 14px; font-size: 18px; font-weight: 800; color: #fff; background: ' + (ok ? color : '#B9AFA8') + (ok ? '' : '; cursor: not-allowed'); }
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      step: 'home', movType: 'sangria', movDigits: '', movReason: '', movPin: '', toast: '',
+      moves: [
+        { t: '14:02', label: 'Abertura · troco inicial', c: 15000 },
+        { t: '16:40', label: 'Sangria · excesso na gaveta (PIN Carlos)', c: -30000 },
+        { t: '17:15', label: 'Estorno da venda T02-000161', c: -1500 }
+      ],
+      countDigits: '', checks: { pix: false, debit: false, credit: false }, just: '', closePin: ''
+    };
+  }
+  keys(field) {
+    var self = this;
+    return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map(function (k) {
+      return {
+        label: k, aria: k === '⌫' ? 'Apagar' : k,
+        press: function () {
+          var d = self.state[field], o = {};
+          o[field] = k === '⌫' ? d.slice(0, -1) : (d + k).replace(/^0+/, '').slice(0, 7);
+          self.setState(o);
+        }
+      };
+    });
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var expected = s.moves.reduce(function (t, m) { return t + m.c; }, 0) + CASH_SALES;
+    var mv = parseInt(s.movDigits, 10) || 0;
+    var isS = s.movType === 'sangria';
+    var movOk = mv > 0 && !!s.movReason && (!isS || (s.movPin.length >= 4 && mv <= expected));
+    var cnt = parseInt(s.countDigits, 10) || 0;
+    var diff = cnt - expected;
+    var allChecked = s.checks.pix && s.checks.debit && s.checks.credit;
+    var needJust = !!s.countDigits && diff !== 0;
+    var closeOk = !!s.countDigits && allChecked && (!needJust || (s.just.trim().length > 3 && s.closePin.length >= 4));
+    var now = '18:' + String(30 + s.moves.length).slice(-2);
+    var reasons = isS ? ['Excesso na gaveta', 'Pagar despesa', 'Depósito no banco'] : ['Falta de troco', 'Reforço de moedas'];
+    return {
+      statusLabel: s.step === 'closed' ? 'Fechado' : 'Aberto',
+      statusStyle: 'border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; ' + (s.step === 'closed' ? 'background: #F1ECE6; color: #4F443D' : 'background: #E3F2EA; color: #15593A'),
+      toast: s.toast,
+      isHome: s.step === 'home', isMov: s.step === 'mov', isCount: s.step === 'count', isClosed: s.step === 'closed',
+      goHome: function () { self.setState({ step: 'home' }); },
+      openSangria: function () { self.setState({ step: 'mov', movType: 'sangria', movDigits: '', movReason: '', movPin: '', toast: '' }); },
+      openSuprimento: function () { self.setState({ step: 'mov', movType: 'suprimento', movDigits: '', movReason: '', movPin: '', toast: '' }); },
+      openCount: function () { self.setState({ step: 'count', toast: '' }); },
+      moves: s.moves.concat([{ t: '—', label: 'Vendas em dinheiro (48)', c: CASH_SALES }]).map(function (m) {
+        return { t: m.t, label: m.label, value: (m.c > 0 ? '+ ' : '') + fmt(m.c), style: 'font-weight: 600; color: ' + (m.c < 0 ? '#8C1D16' : '#211A16') };
+      }),
+
+      movTitle: isS ? 'Sangria — tirar dinheiro' : 'Suprimento — colocar troco',
+      isSangria: isS,
+      movDisplay: mv ? fmt(mv) : '',
+      onMovDigits: function (e) { self.setState({ movDigits: digitsOf(e) }); },
+      movKeys: this.keys('movDigits'),
+      movReasons: reasons.map(function (r) { return { label: r, style: chip(s.movReason === r), pick: function () { self.setState({ movReason: r }); } }; }),
+      movPin: s.movPin,
+      onMovPin: function (e) { self.setState({ movPin: String(e.target.value).replace(/\D/g, '').slice(0, 6) }); },
+      movBtnLabel: !mv ? 'Digite o valor' : isS && mv > expected ? 'Mais do que há na gaveta' : !s.movReason ? 'Escolha o motivo' : isS && s.movPin.length < 4 ? 'Falta o PIN do gerente' : (isS ? 'Retirar ' : 'Colocar ') + fmt(mv),
+      movBtnStyle: btn(movOk, isS ? '#8E1F48' : '#1F5FBF'),
+      confirmMov: function () {
+        if (!movOk) return;
+        var c = isS ? -mv : mv;
+        self.setState({
+          moves: s.moves.concat([{ t: now, label: (isS ? 'Sangria · ' : 'Suprimento · ') + s.movReason.toLowerCase() + (isS ? ' (PIN gerente)' : ''), c: c }]),
+          step: 'home', toast: (isS ? 'Sangria de ' : 'Suprimento de ') + fmt(mv) + ' registrado. Comprovante enviado para a impressora.'
+        });
+      },
+
+      countDisplay: cnt ? fmt(cnt) : (s.countDigits ? 'R$ 0,00' : ''),
+      onCountDigits: function (e) { self.setState({ countDigits: digitsOf(e) }); },
+      countKeys: this.keys('countDigits'),
+      counted: !!s.countDigits,
+      diffLabel: diff === 0 ? 'Bateu certinho' : diff < 0 ? 'Faltando' : 'Sobrando',
+      diffValue: diff === 0 ? 'R$ 0,00' : fmt(Math.abs(diff)),
+      diffBoxStyle: 'border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; ' + (diff === 0 ? 'background: #E3F2EA; color: #15593A' : 'background: #FBE4E2; color: #8C1D16'),
+      checks: [['pix', 'PIX', 'Confira o extrato do dia no app do banco', 84510], ['debit', 'Débito', 'Compare com o relatório da maquininha', 39000], ['credit', 'Crédito', 'Compare com o relatório da maquininha', 52180]].map(function (c) {
+        var on = s.checks[c[0]];
+        return {
+          label: c[1], hint: c[2], value: fmt(c[3]), on: on ? 'true' : 'false', btn: on ? '✓ Bateu' : 'Conferir',
+          style: 'height: 44px; min-width: 100px; border-radius: 10px; font-weight: 700; ' + (on ? 'border: 0; background: #1E7A4C; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'),
+          toggle: function () { var o = Object.assign({}, self.state.checks); o[c[0]] = !on; self.setState({ checks: o }); }
+        };
+      }),
+      needJust: needJust,
+      just: s.just,
+      onJust: function (e) { self.setState({ just: e.target.value }); },
+      closePin: s.closePin,
+      onClosePin: function (e) { self.setState({ closePin: String(e.target.value).replace(/\D/g, '').slice(0, 6) }); },
+      closeBtnLabel: !s.countDigits ? 'Digite o dinheiro contado' : !allChecked ? 'Confira PIX e cartões' : needJust && s.just.trim().length <= 3 ? 'Explique a diferença' : needJust && s.closePin.length < 4 ? 'Falta o PIN do gerente' : 'Fechar caixa',
+      closeBtnStyle: btn(closeOk, '#211A16'),
+      closeCash: function () { if (closeOk) self.setState({ step: 'closed' }); },
+      closedSummary: 'Vendas R$ 2.219,30 · dinheiro contado ' + fmt(cnt) + (diff ? ' (' + (diff < 0 ? 'faltaram ' : 'sobraram ') + fmt(Math.abs(diff)) + ')' : ' · sem diferença') + '. O fechamento foi salvo e entra no relatório do dia.',
+      reopen: function () { self.setState({ step: 'home', countDigits: '', checks: { pix: false, debit: false, credit: false }, just: '', closePin: '', toast: '' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

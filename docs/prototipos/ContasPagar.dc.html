@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Contas a pagar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+input{font:inherit}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:18px;padding:20px}
+.in{height:46px;border:1px solid #D9D0C5;border-radius:12px;padding:0 12px;color:#211A16;background:#fff;box-sizing:border-box;width:100%}
+.lbl{font-size:13px;color:#6B5F57;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.money{height:64px;border:2px solid #211A16;border-radius:14px;padding:0 14px;font-size:32px;font-weight:800;text-align:right;width:100%;box-sizing:border-box;color:#211A16}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html">Dashboard</a>
+    <a href="RelatorioDia.dc.html">Relatório do dia</a>
+    <a href="Caixa.dc.html">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html">Estoque</a>
+    <a href="ContasPagar.dc.html" class="on">Contas a pagar</a>
+    <a href="Sync.dc.html">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+      <h1 class="h" style="margin: 0; font-size: 32px">Contas a pagar</h1>
+      <button type="button" onClick="{{openNew}}" style="height: 48px; padding: 0 20px; border: 0; background: #211A16; color: #fff; border-radius: 12px; font-weight: 700">+ Nova conta</button>
+    </div>
+
+    <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #E3F2EA; color: #15593A; border-radius: 12px; padding: 12px 16px; font-weight: 600">{{toast}}</div>
+    </sc-if>
+
+    <section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <button type="button" onClick="{{t.pick}}" style="{{t.style}}">
+          <span style="display: block; font-size: 13px; font-weight: 700">{{t.label}}</span>
+          <span class="num h" style="display: block; font-size: 24px; font-weight: 800; margin-top: 4px">{{t.value}}</span>
+          <span style="display: block; font-size: 12px; margin-top: 2px">{{t.sub}}</span>
+        </button>
+      </sc-for>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-label="Contas" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><p style="color: #6B5F57">Nada aqui.</p></sc-if>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+          <button type="button" onClick="{{r.pick}}" style="{{r.style}}">
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-weight: 700">{{r.name}} <span style="font-weight: 500; color: #6B5F57">· {{r.parcela}}</span></span>
+              <span style="display: block; font-size: 13px; color: #6B5F57">{{r.desc}}</span>
+            </span>
+            <span style="text-align: right">
+              <span class="num" style="display: block; font-weight: 800; font-size: 17px">{{r.open}}</span>
+              <span style="{{r.dueStyle}}">{{r.due}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </section>
+
+      <sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
+        <section class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 14px">
+          <div>
+            <div style="font-size: 13px; color: #6B5F57">{{d.desc}}</div>
+            <h2 class="h" style="margin: 2px 0 0; font-size: 24px">{{d.name}} · {{d.parcela}}</h2>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Valor</div><div class="num" style="font-weight: 800">{{d.valor}}</div></div>
+            <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Já pago</div><div class="num" style="font-weight: 800">{{d.pago}}</div></div>
+            <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: #6B5F57">Falta</div><div class="num" style="font-weight: 800">{{d.open}}</div></div>
+          </div>
+          <sc-for list="{{d.pays}}" as="p" hint-placeholder-count="1">
+            <div style="font-size: 14px; color: #15593A">✓ {{p.text}}</div>
+          </sc-for>
+
+          <sc-if value="{{canPayThis}}" hint-placeholder-val="{{ true }}">
+            <div style="border-top: 1px solid #EFE9E2; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+              <span class="h" style="font-size: 18px; font-weight: 800">Registrar pagamento</span>
+              <label class="lbl">Valor pago<input class="money num h" value="{{payDisplay}}" onChange="{{onPay}}" placeholder="R$ 0,00"></label>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <sc-for list="{{forms}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button></sc-for>
+              </div>
+              <label class="lbl">Juros / multa (se tiver)<input class="in num" value="{{feeDisplay}}" onChange="{{onFee}}" placeholder="R$ 0,00" style="text-align: right"></label>
+              <div class="num" style="{{payInfoStyle}}">{{payInfo}}</div>
+              <button type="button" onClick="{{confirmPay}}" style="{{payBtnStyle}}">{{payBtnLabel}}</button>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showNew}}" hint-placeholder-val="{{ false }}">
+        <section class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 12px; border: 2px solid #211A16">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span class="h" style="font-size: 22px; font-weight: 800">Nova conta</span><button type="button" onClick="{{closeNew}}" style="border: 0; background: transparent; color: #6B5F57; font-weight: 600; padding: 8px">Cancelar</button></div>
+          <label class="lbl">Fornecedor ou descrição<input class="in" value="{{nName}}" onChange="{{onNName}}" placeholder="Ex.: Distribuidora ABC — copos"></label>
+          <label class="lbl">Valor total<input class="money num h" value="{{nTotalDisplay}}" onChange="{{onNTotal}}" placeholder="R$ 0,00"></label>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <label class="lbl" style="flex: 1 1 160px">1º vencimento<input class="in" type="date" value="{{nDue}}" onChange="{{onNDue}}"></label>
+            <div class="lbl" style="flex: 1 1 160px">Parcelas
+              <div style="display: flex; align-items: center; border: 1px solid #D9D0C5; border-radius: 12px; height: 46px; background: #fff">
+                <button type="button" onClick="{{decN}}" aria-label="Menos parcelas" style="width: 46px; height: 44px; border: 0; background: transparent; font-size: 20px">−</button>
+                <span class="num" style="flex: 1; text-align: center; font-weight: 800; color: #211A16; font-size: 16px">{{nCount}}x</span>
+                <button type="button" onClick="{{incN}}" aria-label="Mais parcelas" style="width: 46px; height: 44px; border: 0; background: transparent; font-size: 20px">+</button>
+              </div>
+            </div>
+          </div>
+          <div style="background: #F4F1EC; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <sc-for list="{{nPreview}}" as="p" hint-placeholder-count="3"><div class="num" style="display: flex; justify-content: space-between; font-size: 14px"><span>{{p.label}}</span><span>{{p.value}}</span></div></sc-for>
+          </div>
+          <div style="background: #EAF1FB; color: #173E78; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5">Cadastrar não tira dinheiro do caixa. A saída só acontece quando você registrar o pagamento.</div>
+          <button type="button" onClick="{{saveNew}}" style="{{newBtnStyle}}">{{newBtnLabel}}</button>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+var TODAY = Date.UTC(2026, 10, 30);
+function fmt(c) {
+  var s = (Math.abs(c) / 100).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return 'R$ ' + s[0] + ',' + s[1];
+}
+function dt(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+function br(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function days(iso) { return Math.round((dt(iso) - TODAY) / 86400000); }
+function addMonths(iso, n) { var p = iso.split('-'); var d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, +p[2])); return d.toISOString().slice(0, 10); }
+function dig(e) { return String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, 8); }
+function chip(on) { return 'height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; ' + (on ? 'border: 1px solid #211A16; background: #211A16; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'); }
+var uid = 50;
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      filter: 'late', sel: 1, payDigits: '', feeDigits: '', form: 'PIX', toast: '', mode: 'detail',
+      nName: '', nTotal: '', nDue: '2026-12-20', nCount: 1,
+      bills: [
+        { id: 1, name: 'Energia elétrica', desc: 'Conta de novembro', parcela: 'única', due: '2026-11-25', valor: 48700, pays: [] },
+        { id: 2, name: 'Gás', desc: '2 botijões P13', parcela: 'única', due: '2026-11-28', valor: 12500, pays: [] },
+        { id: 3, name: 'Laticínios Serra', desc: 'Compra C-0029 · leite e creme', parcela: '2 de 3', due: '2026-12-05', valor: 40000, pays: [{ d: '28/11', v: 20000, f: 'PIX' }] },
+        { id: 4, name: 'Aluguel', desc: 'Dezembro', parcela: 'única', due: '2026-12-10', valor: 280000, pays: [] },
+        { id: 5, name: 'Distribuidora ABC', desc: 'Compra C-0031 · copos e tampas', parcela: 'única', due: '2026-12-15', valor: 80000, pays: [] },
+        { id: 6, name: 'Internet', desc: 'Plano mensal', parcela: 'única', due: '2026-12-20', valor: 5800, pays: [] },
+        { id: 7, name: 'Laticínios Serra', desc: 'Compra C-0029 · leite e creme', parcela: '3 de 3', due: '2027-01-05', valor: 40000, pays: [] },
+        { id: 8, name: 'Laticínios Serra', desc: 'Compra C-0029 · leite e creme', parcela: '1 de 3', due: '2026-11-05', valor: 40000, pays: [{ d: '05/11', v: 40000, f: 'Boleto' }] }
+      ]
+    };
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var paid = function (b) { return b.pays.reduce(function (t, p) { return t + p.v; }, 0); };
+    var open = function (b) { return b.valor - paid(b); };
+    var isOpen = function (b) { return open(b) > 0; };
+    var groups = {
+      late: s.bills.filter(function (b) { return isOpen(b) && days(b.due) < 0; }),
+      week: s.bills.filter(function (b) { return isOpen(b) && days(b.due) >= 0 && days(b.due) <= 7; }),
+      open: s.bills.filter(isOpen),
+      paid: s.bills.filter(function (b) { return !isOpen(b); })
+    };
+    var sum = function (l) { return l.reduce(function (t, b) { return t + open(b); }, 0); };
+    var list = groups[s.filter].slice().sort(function (a, b) { return dt(a.due) - dt(b.due); });
+    var sel = s.bills.find(function (b) { return b.id === s.sel; }) || list[0];
+    var selOpen = sel ? open(sel) : 0;
+    var v = parseInt(s.payDigits, 10) || 0;
+    var fee = parseInt(s.feeDigits, 10) || 0;
+    var owed = selOpen + fee;
+    var payOk = v > 0 && v <= owed;
+    var nT = parseInt(s.nTotal, 10) || 0;
+    var nOk = s.nName.trim().length > 1 && nT > 0 && !!s.nDue;
+    var parts = [];
+    for (var k = 0; k < s.nCount; k++) {
+      var base = Math.floor(nT / s.nCount);
+      parts.push({ due: s.nDue ? addMonths(s.nDue, k) : '', v: k === s.nCount - 1 ? nT - base * (s.nCount - 1) : base });
+    }
+    var tileDefs = [['late', 'Atrasadas', '#8C1D16', '#FBE4E2'], ['week', 'Vencem em 7 dias', '#7A3E00', '#FFF3DB'], ['open', 'Todas em aberto', '#211A16', '#fff'], ['paid', 'Pagas', '#15593A', '#E3F2EA']];
+    return {
+      toast: s.toast,
+      tiles: tileDefs.map(function (t) {
+        var on = s.filter === t[0], l = groups[t[0]];
+        return {
+          label: t[1], value: t[0] === 'paid' ? String(l.length) : fmt(sum(l)), sub: t[0] === 'paid' ? 'contas quitadas' : l.length + (l.length === 1 ? ' conta' : ' contas'),
+          style: 'text-align: left; padding: 14px 16px; border-radius: 16px; color: ' + t[2] + '; background: ' + t[3] + '; ' + (on ? 'border: 2px solid ' + t[2] : 'border: 1px solid #E4DDD4'),
+          pick: function () { var f = groups[t[0]]; self.setState({ filter: t[0], sel: f[0] ? f[0].id : null, mode: 'detail', payDigits: '', feeDigits: '' }); }
+        };
+      }),
+      noRows: list.length === 0,
+      rows: list.map(function (b) {
+        var dd = days(b.due), o = open(b), on = sel && b.id === sel.id && s.mode === 'detail';
+        var dueTxt = o <= 0 ? 'paga' : dd < 0 ? 'venceu há ' + (-dd) + (dd === -1 ? ' dia' : ' dias') : dd === 0 ? 'vence hoje' : 'vence ' + br(b.due).slice(0, 5) + ' · em ' + dd + (dd === 1 ? ' dia' : ' dias');
+        return {
+          name: b.name, desc: b.desc + (paid(b) && o > 0 ? ' · pago em parte' : ''), parcela: b.parcela, open: fmt(o > 0 ? o : b.valor), due: dueTxt,
+          dueStyle: 'display: block; font-size: 12px; font-weight: 700; margin-top: 2px; color: ' + (o <= 0 ? '#15593A' : dd < 0 ? '#8C1D16' : dd <= 7 ? '#7A3E00' : '#6B5F57'),
+          style: 'display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 16px; background: #fff; color: #211A16; ' + (on ? 'border: 2px solid #B8295E' : 'border: 1px solid #E4DDD4'),
+          pick: function () { self.setState({ sel: b.id, mode: 'detail', payDigits: '', feeDigits: '', toast: '' }); }
+        };
+      }),
+      showDetail: s.mode === 'detail' && !!sel,
+      d: sel ? {
+        name: sel.name, desc: sel.desc, parcela: sel.parcela, valor: fmt(sel.valor), pago: fmt(paid(sel)), open: fmt(Math.max(0, selOpen)),
+        pays: sel.pays.map(function (p) { return { text: p.d + ' · ' + fmt(p.v) + ' em ' + p.f }; })
+      } : {},
+      canPayThis: !!sel && selOpen > 0,
+      payDisplay: v ? fmt(v) : '',
+      onPay: function (e) { self.setState({ payDigits: dig(e) }); },
+      feeDisplay: fee ? fmt(fee) : '',
+      onFee: function (e) { self.setState({ feeDigits: dig(e) }); },
+      forms: ['PIX', 'Dinheiro do caixa', 'Transferência', 'Boleto'].map(function (f) { return { label: f, style: chip(s.form === f), pick: function () { self.setState({ form: f }); } }; }),
+      payInfo: !v ? 'Falta pagar ' + fmt(owed) + (fee ? ' (com juros/multa)' : '') : v > owed ? 'Valor maior que o devido (' + fmt(owed) + ')' : v === owed ? 'Sai ' + fmt(v) + ' do financeiro · conta fica PAGA' : 'Sai ' + fmt(v) + ' do financeiro · continua faltando ' + fmt(owed - v),
+      payInfoStyle: 'border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; ' + (v > owed ? 'background: #FBE4E2; color: #8C1D16' : v ? 'background: #FBE7EF; color: #7E1C42' : 'background: #F4F1EC; color: #4F443D'),
+      payBtnLabel: !v ? 'Digite o valor pago' : v > owed ? 'Valor inválido' : 'Confirmar pagamento de ' + fmt(v),
+      payBtnStyle: 'height: 56px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 800; color: #fff; background: ' + (payOk ? '#B8295E' : '#B9AFA8'),
+      confirmPay: function () {
+        if (!payOk) return;
+        var bills = s.bills.map(function (b) { return b.id !== sel.id ? b : Object.assign({}, b, { valor: b.valor + fee, pays: b.pays.concat([{ d: '30/11', v: v, f: s.form }]) }); });
+        self.setState({ bills: bills, payDigits: '', feeDigits: '', toast: sel.name + ': pagamento de ' + fmt(v) + ' em ' + s.form + ' registrado como saída financeira.' });
+      },
+
+      openNew: function () { self.setState({ mode: 'new', toast: '' }); },
+      closeNew: function () { self.setState({ mode: 'detail' }); },
+      showNew: s.mode === 'new',
+      nName: s.nName, onNName: function (e) { self.setState({ nName: e.target.value }); },
+      nTotalDisplay: nT ? fmt(nT) : '', onNTotal: function (e) { self.setState({ nTotal: dig(e) }); },
+      nDue: s.nDue, onNDue: function (e) { self.setState({ nDue: e.target.value }); },
+      nCount: s.nCount,
+      incN: function () { self.setState({ nCount: Math.min(12, s.nCount + 1) }); },
+      decN: function () { self.setState({ nCount: Math.max(1, s.nCount - 1) }); },
+      nPreview: nT ? parts.map(function (p, i) { return { label: (s.nCount > 1 ? (i + 1) + 'ª parcela · ' : 'Vence ') + (p.due ? br(p.due) : '—'), value: fmt(p.v) }; }) : [{ label: 'Digite o valor para ver as parcelas', value: '' }],
+      newBtnLabel: nOk ? 'Salvar ' + (s.nCount > 1 ? s.nCount + ' parcelas' : 'conta') : 'Preencha descrição, valor e vencimento',
+      newBtnStyle: 'height: 56px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 800; color: #fff; background: ' + (nOk ? '#211A16' : '#B9AFA8'),
+      saveNew: function () {
+        if (!nOk) return;
+        var nb = parts.map(function (p, i) { return { id: ++uid, name: s.nName.trim(), desc: 'Cadastrada hoje', parcela: s.nCount > 1 ? (i + 1) + ' de ' + s.nCount : 'única', due: p.due, valor: p.v, pays: [] }; });
+        self.setState({ bills: s.bills.concat(nb), mode: 'detail', filter: 'open', sel: nb[0].id, nName: '', nTotal: '', nCount: 1, toast: 'Conta cadastrada: ' + nb.length + (nb.length > 1 ? ' parcelas' : ' parcela') + ' em aberto. Nenhum dinheiro saiu.' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório do dia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.nav a{display:block;padding:9px 12px;border-radius:8px;color:#D9CCC4;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3D2A23;color:#fff}
+.nav a.on{background:#F2A7C3;color:#2B1D18;font-weight:700}
+.card{background:#fff;border:1px solid #E4DDD4;border-radius:16px;padding:20px}
+.k{background:#fff;border:1px solid #E4DDD4;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.kl{font-size:13px;color:#6B5F57;font-weight:600}
+.kv{font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.up{font-size:13px;color:#15593A;font-weight:600}
+.dn{font-size:13px;color:#8C1D16;font-weight:600}
+.tip{background:#fff;border:1px solid #E4DDD4;border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-right:8px}
+.why{font-size:14px;color:#4F443D;line-height:1.55}
+.do{font-size:14px;line-height:1.55;background:#F4F1EC;border-radius:10px;padding:10px 12px}
+.do b{color:#8E1F48}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6B5F57;font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid #E4DDD4}
+td{padding:10px 12px;border-bottom:1px solid #F1ECE6;font-size:14px}
+.r{text-align:right}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:#6B5F57}
+.col span:first-child{color:#211A16;font-weight:700}
+.bar{width:100%;background:#E9A0B8;border-radius:6px 6px 0 0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+  <nav class="nav" aria-label="Menu" style="flex: 0 0 232px; background: #2B1D18; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <span class="h" style="color: #F7EFE9; font-size: 20px; font-weight: 700; padding: 0 12px 16px">Mimo Shake</span>
+    <a href="Main.dc.html">PDV</a>
+    <a href="Dashboard.dc.html">Dashboard</a>
+    <a href="RelatorioDia.dc.html" class="on">Relatório do dia</a>
+    <a href="Caixa.dc.html">Caixa</a>
+    <a href="Produtos.dc.html">Produtos</a>
+    <a href="Estoque.dc.html">Estoque</a>
+    <a href="ContasPagar.dc.html">Contas a pagar</a>
+    <a href="Sync.dc.html">Sincronização</a>
+    <a href="#">Usuários e permissões</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 22px; max-width: 1180px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end">
+      <div>
+        <div style="font-size: 13px; color: #6B5F57">Gerado no fechamento do último caixa · 22:14 · todos os terminais sincronizados</div>
+        <h1 class="h" style="margin: 4px 0 0; font-size: 34px">Domingo, 30 de novembro</h1>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" style="height: 42px; padding: 0 14px; border: 1px solid #D9D0C5; background: #fff; border-radius: 10px">‹ Dia anterior</button>
+        <button type="button" style="height: 42px; padding: 0 14px; border: 1px solid #D9D0C5; background: #fff; border-radius: 10px">Excel</button>
+        <button type="button" style="height: 42px; padding: 0 16px; border: 0; background: #211A16; color: #fff; border-radius: 10px; font-weight: 600">Baixar PDF</button>
+      </div>
+    </div>
+
+    <section aria-label="Resumo" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+      <div class="k"><span class="kl">Faturamento</span><span class="kv">R$ 4.125,90</span><span class="up">▲ 11,4% vs domingo passado</span></div>
+      <div class="k"><span class="kl">Vendas</span><span class="kv">86</span><span class="up">▲ 7 vendas</span></div>
+      <div class="k"><span class="kl">Ticket médio</span><span class="kv">R$ 47,97</span><span class="up">▲ R$ 1,11</span></div>
+      <div class="k"><span class="kl">Lucro bruto estimado</span><span class="kv">R$ 2.714,92</span><span class="ks" style="font-size: 13px; color: #6B5F57">66% · faturamento − custo das fichas</span></div>
+      <div class="k"><span class="kl">Diferença nos caixas</span><span class="kv" style="color: #8C1D16">− R$ 1,90</span><span class="ks" style="font-size: 13px; color: #6B5F57">Caixa 01 − 2,40 · Tablet + 0,50</span></div>
+    </section>
+
+    <section aria-label="O que melhorar" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+        <h2 class="h" style="margin: 0; font-size: 24px">O que melhorar — e como</h2>
+        <span style="font-size: 13px; color: #6B5F57">Cada ponto mostra o dado que o gerou · regras fixas, nada inventado</span>
+      </div>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #FBE4E2; color: #8C1D16">Urgente</span><strong>Copo 700 ml acabou às 19:40</strong></div>
+        <div class="why">Das 19:40 às 22h nenhum milkshake 700 ml foi vendido. Nos últimos 4 domingos, esse horário vendeu em média 6 → <strong>≈ R$ 150 perdidos</strong>.</div>
+        <div class="do"><b>Como:</b> subir o estoque mínimo do copo 700 ml de 50 para 120 (domingo consome ~35) e pedir à Distribuidora ABC até quinta.</div>
+        <div class="do"><b>Na hora:</b> quando o copo zera, o PDV pode oferecer o 500 ml + R$ 5 de desconto em vez de perder a venda.</div>
+      </article>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #FFE7CC; color: #7A3E00">Alta</span><strong>Fila no pico das 15h às 17h</strong></div>
+        <div class="why">34 vendas (40% do dia) em 2 horas. O tempo médio por venda subiu de 32 s para <strong>51 s</strong> nesse horário.</div>
+        <div class="do"><b>Como:</b> colocar um segundo atendente das 14h30 às 17h30 aos domingos; deixar copos e tampas montados antes das 15h.</div>
+        <div class="do"><b>Medir:</b> no próximo domingo, o tempo médio no pico deve cair para menos de 40 s.</div>
+      </article>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #FFE7CC; color: #7A3E00">Alta</span><strong>Peso médio do self-service está caindo</strong></div>
+        <div class="why">Média de <strong>365 g</strong> por pote hoje; era 412 g há 4 semanas. Cada pote rende R$ 10,91, contra R$ 12,32 antes.</div>
+        <div class="do"><b>Como:</b> testar pote maior ou um combo (“acima de 500 g, casquinha grátis”) por 2 domingos e comparar.</div>
+        <div class="do"><b>Verificar:</b> se o preço do kg ficou acima da concorrência da região.</div>
+      </article>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #F1ECE6; color: #4F443D">Média</span><strong>Milkshake Baunilha quase não vende</strong></div>
+        <div class="why">3 vendas nos últimos 7 dias (1% dos milkshakes), mas ocupa um botão no PDV e o sorvete base tem validade.</div>
+        <div class="do"><b>Como:</b> tirar do cardápio (em Produtos, desmarcar as variações) ou trocar por um sabor do mês.</div>
+        <div class="do"><b>Comparar:</b> Ovomaltine 500 ml vendeu 22 só hoje.</div>
+      </article>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #F1ECE6; color: #4F443D">Média</span><strong>Caixa 01: 3ª diferença no mês</strong></div>
+        <div class="why">Hoje − R$ 2,40. No mês: − R$ 9,80 em 3 fechamentos, sempre no dinheiro.</div>
+        <div class="do"><b>Como:</b> usar sempre os botões de troco do PDV (calculam sozinhos) e fazer sangria quando passar de R$ 400 no caixa.</div>
+        <div></div>
+      </article>
+
+      <article class="tip">
+        <div><span class="tag" style="background: #F1ECE6; color: #4F443D">Média</span><strong>Cancelamentos no Caixa 02</strong></div>
+        <div class="why">3 dos 4 cancelamentos do dia foram no Caixa 02, todos com motivo “item errado”. Tempo médio por venda: 41 s (média da equipe: 33 s).</div>
+        <div class="do"><b>Como:</b> 15 minutos de treino no PDV antes de abrir. Revisar a ordem dos botões, se o erro se repetir.</div>
+        <div></div>
+      </article>
+    </section>
+
+    <section aria-label="O que foi bem" class="card" style="background: #F1F9F4; border-color: #CFE6D9; display: flex; flex-direction: column; gap: 8px">
+      <h2 class="h" style="margin: 0; font-size: 20px; color: #15593A">O que foi bem</h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #1F3B2D">
+        <li>Melhor domingo do mês: + 11,4% sobre o domingo passado.</li>
+        <li>Milkshake 500 ml é o carro-chefe: 48 vendidos, margem de 73%.</li>
+        <li>PIX subiu para 39% dos pagamentos (era 31%): menos troco e menos risco de diferença.</li>
+      </ul>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px">
+      <section class="card" style="flex: 1 1 420px">
+        <h2 class="h" style="margin: 0 0 14px; font-size: 18px">Vendas por hora</h2>
+        <div role="img" aria-label="Vendas por hora, pico às 16h com 18 vendas" style="height: 180px; display: flex; gap: 8px; align-items: stretch">
+          <div class="col"><span>4</span><div class="bar" style="height: 22%"></div><span>13h</span></div>
+          <div class="col"><span>9</span><div class="bar" style="height: 50%"></div><span>14h</span></div>
+          <div class="col"><span>16</span><div class="bar" style="height: 89%; background: #B8295E"></div><span>15h</span></div>
+          <div class="col"><span>18</span><div class="bar" style="height: 100%; background: #B8295E"></div><span>16h</span></div>
+          <div class="col"><span>12</span><div class="bar" style="height: 67%"></div><span>17h</span></div>
+          <div class="col"><span>9</span><div class="bar" style="height: 50%"></div><span>18h</span></div>
+          <div class="col"><span>8</span><div class="bar" style="height: 44%"></div><span>19h</span></div>
+          <div class="col"><span>6</span><div class="bar" style="height: 33%"></div><span>20h</span></div>
+          <div class="col"><span>4</span><div class="bar" style="height: 22%"></div><span>21h</span></div>
+        </div>
+      </section>
+      <section class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="h" style="margin: 0 0 4px; font-size: 18px">Formas de pagamento</h2>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>PIX</span><span class="num">39% · R$ 1.609,10</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Crédito</span><span class="num">23% · R$ 948,96</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Dinheiro</span><span class="num">22% · R$ 907,70</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Débito</span><span class="num">16% · R$ 660,14</span></div>
+      </section>
+    </div>
+
+    <section class="card" style="overflow-x: auto">
+      <h2 class="h" style="margin: 0 0 8px; font-size: 18px">Produtos</h2>
+      <table style="width: 100%; border-collapse: collapse; min-width: 640px">
+        <thead><tr><th>Produto</th><th class="r">Qtd.</th><th class="r">Faturamento</th><th class="r">Custo</th><th class="r">Margem</th></tr></thead>
+        <tbody class="num">
+          <tr><td>Sorvete no peso (acompanhamentos inclusos)</td><td class="r">61,3 kg</td><td class="r">R$ 1.832,90</td><td class="r">R$ 772,38</td><td class="r">58%</td></tr>
+          <tr><td>Milkshake 500 ml</td><td class="r">48</td><td class="r">R$ 960,00</td><td class="r">R$ 256,80</td><td class="r">73%</td></tr>
+          <tr><td>Milkshake 700 ml</td><td class="r">31</td><td class="r">R$ 775,00</td><td class="r">R$ 220,10</td><td class="r">72%</td></tr>
+          <tr><td>Milkshake 300 ml</td><td class="r">22</td><td class="r">R$ 330,00</td><td class="r">R$ 79,20</td><td class="r">76%</td></tr>
+          <tr><td>Milkshake 200 ml</td><td class="r">7</td><td class="r">R$ 84,00</td><td class="r">R$ 18,90</td><td class="r">78%</td></tr>
+          <tr><td>Água 500 ml</td><td class="r">18</td><td class="r">R$ 72,00</td><td class="r">R$ 25,20</td><td class="r">65%</td></tr>
+          <tr><td>Refrigerante lata</td><td class="r">12</td><td class="r">R$ 72,00</td><td class="r">R$ 38,40</td><td class="r" style="color: #8C1D16; font-weight: 600">47%</td></tr>
+          <tr><td style="font-weight: 700; border-bottom: 0">Total</td><td class="r" style="border-bottom: 0"></td><td class="r" style="font-weight: 700; border-bottom: 0">R$ 4.125,90</td><td class="r" style="font-weight: 700; border-bottom: 0">R$ 1.410,98</td><td class="r" style="font-weight: 700; border-bottom: 0">66%</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section class="card" style="flex: 1 1 420px; overflow-x: auto">
+        <h2 class="h" style="margin: 0 0 8px; font-size: 18px">Equipe</h2>
+        <table style="width: 100%; border-collapse: collapse; min-width: 460px">
+          <thead><tr><th>Operador</th><th class="r">Vendas</th><th class="r">Faturamento</th><th class="r">Tempo/venda</th><th class="r">Cancel.</th></tr></thead>
+          <tbody class="num">
+            <tr><td>Ana · Caixa 01</td><td class="r">41</td><td class="r">R$ 1.968,20</td><td class="r">29 s</td><td class="r">1</td></tr>
+            <tr><td>Bruno · Caixa 02</td><td class="r">30</td><td class="r">R$ 1.432,60</td><td class="r">41 s</td><td class="r" style="color: #8C1D16; font-weight: 600">3</td></tr>
+            <tr><td style="border-bottom: 0">Marina · Tablet</td><td class="r" style="border-bottom: 0">15</td><td class="r" style="border-bottom: 0">R$ 725,10</td><td class="r" style="border-bottom: 0">36 s</td><td class="r" style="border-bottom: 0">0</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+        <h2 class="h" style="margin: 0 0 8px; font-size: 18px">Comprar para amanhã</h2>
+        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px"><span>Copo 700 ml</span><span class="num" style="color: #8C1D16; font-weight: 600">zerado</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px"><span>Leite integral · usa 9 L/dia</span><span class="num" style="color: #8C1D16; font-weight: 600">6 L · acaba amanhã</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #F1ECE6; font-size: 14px"><span>Calda de chocolate · usa 0,6 L/dia</span><span class="num" style="color: #7A3E00; font-weight: 600">1,1 L · 2 dias</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; font-size: 14px"><span>Granulado (acompanhamento) · contagem</span><span class="num" style="color: #7A3E00; font-weight: 600">0,4 kg · 3 dias</span></div>
+        <a href="Estoque.dc.html" style="margin-top: 8px; font-size: 14px; font-weight: 600">Gerar pedido de compra</a>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

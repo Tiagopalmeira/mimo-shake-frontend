@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PDV — venda rápida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F1EC;font-family:Inter,system-ui,sans-serif;color:#211A16}
+a{color:#B8295E}a:hover{color:#8E1F48}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+input{font:inherit}
+.h{font-family:'Bricolage Grotesque',Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tile{border:1px solid #E4DDD4;border-radius:18px;background:#fff;color:#211A16;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.tile:hover{border-color:#B8295E}
+.key{height:68px;border-radius:14px;border:1px solid #E4DDD4;background:#fff;font-size:28px;font-weight:600;color:#211A16}
+.pay{height:76px;border-radius:16px;border:0;color:#fff;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pay small{font-size:12px;font-weight:500;opacity:.9}
+.ghost{border:1px solid #D9D0C5;background:#fff;color:#211A16;border-radius:12px;font-weight:600}
+.x{width:40px;height:40px;border:0;background:transparent;color:#6B5F57;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.x:hover{background:#F1ECE6}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 640px; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #211A16; background: #F4F1EC">
+
+  <header style="height: 52px; flex: none; background: #2B1D18; color: #F7EFE9; padding: 0 20px; display: flex; align-items: center; gap: 16px">
+    <span class="h" style="font-size: 18px; font-weight: 800">Mimo Shake</span>
+    <span style="font-size: 14px; color: #CDBFB6">Caixa 01 · Ana</span>
+    <div style="flex: 1"></div>
+    <span style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5BD08F"></span>Online · tudo enviado</span>
+    <button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #6B544A; border-radius: 10px; background: transparent; color: #F7EFE9; font-size: 14px">Menu</button>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+
+    <section aria-label="Produtos" style="flex: 999 1 560px; min-width: 0; position: relative; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; box-sizing: border-box">
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 132px; gap: 12px">
+        <button type="button" class="tile" onClick="{{openKg}}" style="grid-column: span 2; grid-row: span 2; background: #B8295E; border-color: #B8295E; color: #fff; padding: 24px">
+          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M14 24h28l-4 26H18z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"></path><path d="M12 24a16 13 0 0 1 32 0z" fill="#F7C6D7"></path></svg>
+          <span>
+            <span class="h" style="display: block; font-size: 40px; font-weight: 800; line-height: 1">Sorvete no peso</span>
+            <span class="num" style="display: block; font-size: 20px; margin-top: 8px; opacity: .95">R$ 29,90 o kg · acompanhamentos inclusos no peso</span>
+          </span>
+        </button>
+        <sc-for list="{{sizes}}" as="z" hint-placeholder-count="4">
+          <button type="button" class="tile" onClick="{{z.pick}}">
+            <span style="font-size: 13px; font-weight: 600; color: #6B5F57; text-transform: uppercase; letter-spacing: .05em">Milkshake</span>
+            <span>
+              <span class="h num" style="display: block; font-size: 34px; font-weight: 800; line-height: 1">{{z.label}}</span>
+              <span class="num" style="display: block; font-size: 17px; font-weight: 600; color: #8E1F48; margin-top: 4px">{{z.price}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{extras}}" as="e" hint-placeholder-count="3">
+          <button type="button" class="tile" onClick="{{e.pick}}" style="height: 76px; flex-direction: row; align-items: center; padding: 0 16px"><span style="font-weight: 600">{{e.label}}</span><span class="num" style="color: #8E1F48; font-weight: 700">{{e.price}}</span></button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{kgOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="dialog" aria-label="Sorvete no peso" style="position: absolute; inset: 0; background: #F4F1EC; padding: 16px; display: flex; gap: 16px; flex-wrap: wrap; overflow: auto; box-sizing: border-box">
+          <div style="flex: 1 1 320px; background: #fff; border-radius: 20px; border: 2px solid #B8295E; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span class="h" style="font-size: 26px; font-weight: 800">Sorvete no peso</span>
+              <button type="button" class="x" onClick="{{closeKg}}" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+            </div>
+            <label for="g" style="font-size: 14px; color: #6B5F57">Peso em gramas (teclado ou toque)</label>
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <input id="g" class="num h" value="{{grams}}" onChange="{{onGrams}}" placeholder="0" style="width: 100%; min-width: 0; border: 0; border-bottom: 3px solid #B8295E; font-size: 72px; font-weight: 800; padding: 0; color: #211A16; background: transparent; outline: none">
+              <span style="font-size: 28px; color: #6B5F57">g</span>
+            </div>
+            <div class="num" style="font-size: 18px; color: #4F443D">{{kgCalc}}</div>
+            <div class="num h" style="font-size: 56px; font-weight: 800; color: #8E1F48; line-height: 1">{{kgTotal}}</div>
+            <div style="flex: 1"></div>
+            <button type="button" onClick="{{addKg}}" style="height: 72px; border: 0; border-radius: 16px; background: #B8295E; color: #fff; font-size: 22px; font-weight: 800">Adicionar ao pedido</button>
+            <span style="font-size: 12px; color: #6B5F57; text-align: center">Balança é opcional — quando configurada, o peso aparece aqui sozinho</span>
+          </div>
+          <div style="flex: 1 1 280px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start">
+            <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+              <button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}">{{k.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{flavorOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="dialog" aria-label="Escolher sabor" style="position: absolute; inset: 0; background: #F4F1EC; padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow: auto; box-sizing: border-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+            <span class="h" style="font-size: 28px; font-weight: 800">{{flavorTitle}} — qual sabor?</span>
+            <button type="button" class="x" onClick="{{closeFlavor}}" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px">
+            <sc-for list="{{flavors}}" as="f" hint-placeholder-count="5">
+              <button type="button" class="tile" onClick="{{f.pick}}" style="height: 150px; padding: 0; overflow: hidden; justify-content: flex-start">
+                <span style="display: block; height: 70px; width: 100%; background: {{f.swatch}}"></span>
+                <span class="h" style="display: block; padding: 14px 16px; font-size: 24px; font-weight: 800">{{f.label}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+
+    <aside aria-label="Pedido" style="flex: 1 1 400px; max-width: 100%; min-height: 0; background: #fff; border-left: 1px solid #E4DDD4; display: flex; flex-direction: column">
+
+      <sc-if value="{{isCart}}" hint-placeholder-val="{{ true }}">
+        <div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+          <div style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #EFE9E2">
+            <span class="h" style="font-size: 20px; font-weight: 800">Pedido {{saleNo}}</span>
+            <button type="button" onClick="{{cancelSale}}" style="border: 0; background: transparent; color: #6B5F57; font-size: 14px; font-weight: 600; padding: 8px">Limpar</button>
+          </div>
+          <div style="flex: 1; overflow: auto; padding: 4px 20px">
+            <sc-if value="{{cartEmpty}}" hint-placeholder-val="{{ false }}">
+              <p style="color: #6B5F57; text-align: center; margin: 48px 0; font-size: 15px; line-height: 1.5">Toque em um produto<br>para começar</p>
+            </sc-if>
+            <sc-for list="{{cart}}" as="i" hint-placeholder-count="2">
+              <div style="{{i.rowStyle}}">
+                <div style="flex: 1; min-width: 0">
+                  <div style="font-weight: 700; font-size: 16px">{{i.name}}</div>
+                  <div class="num" style="font-size: 13px; color: #6B5F57; margin-top: 2px">{{i.detail}}</div>
+                </div>
+                <sc-if value="{{i.hasQty}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; align-items: center; border: 1px solid #E4DDD4; border-radius: 10px">
+                    <button type="button" onClick="{{i.dec}}" aria-label="Menos um" style="width: 36px; height: 36px; border: 0; background: transparent; font-size: 20px">−</button>
+                    <span class="num" style="min-width: 22px; text-align: center; font-weight: 700">{{i.qty}}</span>
+                    <button type="button" onClick="{{i.inc}}" aria-label="Mais um" style="width: 36px; height: 36px; border: 0; background: transparent; font-size: 20px">+</button>
+                  </div>
+                </sc-if>
+                <span class="num" style="width: 84px; text-align: right; font-weight: 700; font-size: 16px">{{i.total}}</span>
+                <button type="button" class="x" onClick="{{i.remove}}" aria-label="Remover"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding: 16px 20px 20px; border-top: 1px solid #EFE9E2; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: #4F443D">
+              <span>Subtotal</span><span class="num">{{subtotal}}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px">
+              <button type="button" onClick="{{openDisc}}" style="border: 0; background: transparent; padding: 6px 0; color: #B8295E; font-weight: 700; display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><circle cx="4.5" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"></circle><circle cx="11.5" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg>{{discButton}}</button>
+              <span class="num" style="{{discLineStyle}}">{{discLine}}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <span style="font-size: 16px; color: #6B5F57">Total</span>
+              <span class="num h" style="font-size: 48px; font-weight: 800; line-height: 1">{{total}}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+              <sc-for list="{{payButtons}}" as="b" hint-placeholder-count="4">
+                <button type="button" class="pay" onClick="{{b.pick}}" style="{{b.style}}">{{b.label}}<small>{{b.sub}}</small></button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isPay}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px 20px; gap: 16px; overflow: auto">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button type="button" class="x" onClick="{{backToCart}}" aria-label="Voltar ao pedido"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+            <span class="h" style="font-size: 20px; font-weight: 800">Pagamento · {{saleNo}}</span>
+          </div>
+          <div style="background: #F4F1EC; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; font-size: 15px; color: #4F443D"><span>Total</span><span class="num">{{total}}</span></div>
+            <sc-for list="{{paid}}" as="p" hint-placeholder-count="0">
+              <div style="display: flex; justify-content: space-between; font-size: 15px; color: #15593A"><span>✓ {{p.label}}</span><span class="num">− {{p.amount}}</span></div>
+            </sc-for>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-weight: 700">Falta</span><span class="num h" style="font-size: 40px; font-weight: 800; line-height: 1">{{remaining}}</span></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{methodTabs}}" as="t" hint-placeholder-count="4">
+              <button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <label for="amt" style="font-weight: 700">{{payQuestion}}</label>
+            <input id="amt" class="num h" value="{{payDisplay}}" onChange="{{onPayDigits}}" placeholder="R$ 0,00" style="height: 72px; border: 2px solid #211A16; border-radius: 14px; padding: 0 16px; font-size: 40px; font-weight: 800; color: #211A16; text-align: right; box-sizing: border-box; width: 100%">
+            <div style="{{payInfoStyle}}">{{payInfo}}</div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{payKeys}}" as="k" hint-placeholder-count="12">
+                <button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 56px; font-size: 24px">{{k.label}}</button>
+              </sc-for>
+            </div>
+            <button type="button" onClick="{{confirmPay}}" class="pay" style="{{confirmStyle}}">{{confirmLabel}}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isDisc}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px 20px; gap: 14px; overflow: auto">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button type="button" class="x" onClick="{{backToCart}}" aria-label="Voltar ao pedido"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+            <span class="h" style="font-size: 20px; font-weight: 800">Desconto no pedido</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{discTabs}}" as="t" hint-placeholder-count="2">
+              <button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+          <label for="dsc" style="font-weight: 700">{{discQuestion}}</label>
+          <input id="dsc" class="num h" value="{{discDisplay}}" onChange="{{onDiscDigits}}" placeholder="{{discPlaceholder}}" style="height: 68px; border: 2px solid #211A16; border-radius: 14px; padding: 0 16px; font-size: 36px; font-weight: 800; color: #211A16; text-align: right; box-sizing: border-box; width: 100%">
+          <div style="{{discInfoStyle}}">{{discInfo}}</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{discKeys}}" as="k" hint-placeholder-count="12">
+              <button type="button" class="key num" onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 52px; font-size: 22px">{{k.label}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; font-weight: 600; color: #6B5F57">Motivo (fica no relatório)</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{reasons}}" as="r" hint-placeholder-count="4">
+                <button type="button" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <sc-if value="{{needPin}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 6px; background: #FFF3DB; border-radius: 12px; padding: 12px">
+              <label for="pin" style="font-size: 14px; font-weight: 700; color: #5C3900">Acima de 10%: PIN do gerente</label>
+              <input id="pin" type="password" value="{{discPin}}" onChange="{{onPin}}" placeholder="••••" style="height: 48px; border: 1px solid #E5C77F; border-radius: 10px; padding: 0 12px; font-size: 22px; letter-spacing: .3em; background: #fff">
+            </div>
+          </sc-if>
+          <div style="display: flex; gap: 8px">
+            <sc-if value="{{hasDiscount}}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{removeDisc}}" class="ghost" style="height: 64px; padding: 0 16px">Remover</button>
+            </sc-if>
+            <button type="button" onClick="{{applyDisc}}" class="pay" style="{{applyStyle}}">{{applyLabel}}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center">
+          <span style="width: 88px; height: 88px; border-radius: 50%; background: #E3F2EA; display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M11 23l7 7 15-16" fill="none" stroke="#1E7A4C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="h" style="font-size: 26px; font-weight: 800">Venda {{lastNo}} concluída</span>
+          <span class="num" style="font-size: 16px; color: #4F443D">{{lastSummary}}</span>
+          <sc-if value="{{hasChange}}" hint-placeholder-val="{{ true }}">
+            <div style="background: #E3F2EA; border-radius: 18px; padding: 16px 32px; margin-top: 6px">
+              <div style="font-size: 15px; color: #15593A; font-weight: 600">Troco</div>
+              <div class="num h" style="font-size: 56px; font-weight: 800; color: #15593A; line-height: 1.05">{{lastChange}}</div>
+            </div>
+          </sc-if>
+          <span style="font-size: 13px; color: #6B5F57">Salva no aparelho · enviada ao servidor</span>
+          <button type="button" onClick="{{newSale}}" style="margin-top: 10px; width: 100%; height: 72px; border: 0; border-radius: 16px; background: #211A16; color: #fff; font-size: 20px; font-weight: 800">Nova venda</button>
+        </div>
+      </sc-if>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+var KG_PRICE = 2990;
+var SIZES = [{ ml: 200, price: 1200 }, { ml: 300, price: 1500 }, { ml: 500, price: 2000 }, { ml: 700, price: 2500 }];
+var FLAVORS = [
+  { label: 'Chocolate', swatch: '#8A5A43' }, { label: 'Morango', swatch: '#EBA5B9' },
+  { label: 'Ovomaltine', swatch: '#CDA57D' }, { label: 'Nutella', swatch: '#6B4232' }, { label: 'Baunilha', swatch: '#F3E3B5' }
+];
+var ADDONS = [
+  { id: 'nut', label: 'Nutella', price: 400 }, { id: 'ovo', label: 'Ovomaltine', price: 300 },
+  { id: 'cha', label: 'Chantilly', price: 200 }, { id: 'cal', label: 'Calda', price: 150 }, { id: 'fru', label: 'Morango', price: 300 }
+];
+var EXTRAS = [{ label: 'Água 500 ml', price: 400 }, { label: 'Casquinha', price: 300 }, { label: 'Refrigerante lata', price: 600 }, { label: 'Copo extra', price: 100 }];
+var METHODS = {
+  cash: { label: 'Dinheiro', color: '#1E7A4C' }, pix: { label: 'PIX', color: '#0F6E78' },
+  debit: { label: 'Débito', color: '#1F5FBF' }, credit: { label: 'Crédito', color: '#5B3FA8' }
+};
+function fmt(c) {
+  var s = (Math.abs(c) / 100).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (c < 0 ? '−' : '') + 'R$ ' + s[0] + ',' + s[1];
+}
+function plain(c) { return (c / 100).toFixed(2).replace('.', ','); }
+function parseMoney(s) { var n = parseFloat(String(s).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n * 100); }
+function kgOf(g) { return (g / 1000).toFixed(3).replace('.', ','); }
+function addonById(id) { return ADDONS.find(function (a) { return a.id === id; }); }
+function lineTotal(i) {
+  if (i.kind === 'kg') return Math.round(i.grams * KG_PRICE / 1000);
+  var add = (i.addons || []).reduce(function (t, id) { return t + addonById(id).price; }, 0);
+  return (i.unit + add) * i.qty;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      step: 'cart', kgOpen: false, grams: '', flavorFor: null, nextId: 3, saleNo: 184,
+      method: 'cash', payAmount: '', payments: [], last: null,
+      disc: null, dType: '%', dDigits: '', dReason: '', dPin: '',
+      cart: [
+        { id: 1, kind: 'kg', name: 'Sorvete no peso', grams: 412 },
+        { id: 2, kind: 'shake', name: 'Milkshake Ovomaltine 500 ml', unit: 2000, qty: 1, addons: [] }
+      ]
+    };
+  }
+  add(item) {
+    var id = this.state.nextId;
+    this.setState({ cart: this.state.cart.concat([Object.assign({ id: id }, item)]), nextId: id + 1, step: 'cart' });
+  }
+  patch(id, fn) {
+    this.setState({ cart: this.state.cart.map(function (i) { return i.id === id ? fn(Object.assign({}, i)) : i; }) });
+  }
+  subtotal() { return this.state.cart.reduce(function (t, i) { return t + lineTotal(i); }, 0); }
+  discOf(d, sub) {
+    if (!d) return 0;
+    var n = parseInt(d.digits, 10) || 0;
+    return Math.min(sub, d.type === '%' ? Math.round(sub * n / 100) : n);
+  }
+  total() { var sub = this.subtotal(); return sub - this.discOf(this.state.disc, sub); }
+  paidSum() { return this.state.payments.reduce(function (t, p) { return t + p.cents; }, 0); }
+  goPay(m) {
+    if (!this.state.cart.length) return;
+    var rem = this.total() - this.paidSum();
+    this.setState({ step: 'pay', method: m, payAmount: '' });
+  }
+  pay(method, cents, change) {
+    var payments = this.state.payments.concat([{ method: method, cents: cents }]);
+    var paid = payments.reduce(function (t, p) { return t + p.cents; }, 0);
+    var total = this.total();
+    if (paid >= total) {
+      this.setState({
+        step: 'done', payments: [], cart: [], disc: null, saleNo: this.state.saleNo + 1,
+        last: { no: 'T02-000' + this.state.saleNo, total: total, change: change, payments: payments }
+      });
+    } else {
+      this.setState({ payments: payments, payAmount: '' });
+    }
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var total = this.total();
+    var rem = total - this.paidSum();
+    var shakes = s.cart.filter(function (i) { return i.kind === 'shake'; });
+    var lastShake = shakes[shakes.length - 1];
+    var g = parseInt(s.grams, 10) || 0;
+    var kgCents = Math.round(g * KG_PRICE / 1000);
+    var sub = this.subtotal();
+    var discC = this.discOf(s.disc, sub);
+    var dN = parseInt(s.dDigits, 10) || 0;
+    var dC = this.discOf({ type: s.dType, digits: s.dDigits }, sub);
+    var dInvalid = s.dType === '%' ? dN > 100 : dN > sub;
+    var dPct = sub ? dC * 100 / sub : 0;
+    var needPin = !dInvalid && dPct > 10;
+    var canDisc = dN > 0 && !dInvalid && !!s.dReason && (!needPin || s.dPin.length >= 4);
+    var v = parseInt(s.payAmount, 10) || 0;
+    var canPay = v > 0 && (s.method === 'cash' || v <= rem);
+    var m = METHODS[s.method];
+    var last = s.last;
+
+    return {
+      sizes: SIZES.map(function (z) { return { label: z.ml + ' ml', price: fmt(z.price), pick: function () { self.setState({ flavorFor: z }); } }; }),
+      openKg: function () { self.setState({ kgOpen: true, grams: '' }); },
+      closeKg: function () { self.setState({ kgOpen: false }); },
+      kgOpen: s.kgOpen,
+      grams: s.grams,
+      onGrams: function (e) { self.setState({ grams: String(e.target.value).replace(/\D/g, '').slice(0, 5) }); },
+      keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(function (k) {
+        return {
+          label: k, aria: k === '⌫' ? 'Apagar' : k === 'C' ? 'Limpar' : k,
+          press: function () {
+            var v = self.state.grams;
+            if (k === 'C') v = ''; else if (k === '⌫') v = v.slice(0, -1); else if (v.length < 5) v = (v + k).replace(/^0+/, '');
+            self.setState({ grams: v });
+          }
+        };
+      }),
+      kgCalc: kgOf(g) + ' kg × R$ 29,90 =',
+      kgTotal: fmt(kgCents),
+      addKg: function () { if (g > 0) { self.add({ kind: 'kg', name: 'Sorvete no peso', grams: g }); self.setState({ kgOpen: false, grams: '' }); } },
+
+      flavorOpen: !!s.flavorFor,
+      flavorTitle: s.flavorFor ? 'Milkshake ' + s.flavorFor.ml + ' ml' : '',
+      closeFlavor: function () { self.setState({ flavorFor: null }); },
+      flavors: FLAVORS.map(function (f) {
+        return {
+          label: f.label, swatch: f.swatch,
+          pick: function () {
+            var z = self.state.flavorFor;
+            self.add({ kind: 'shake', name: 'Milkshake ' + f.label + ' ' + z.ml + ' ml', unit: z.price, qty: 1, addons: [] });
+            self.setState({ flavorFor: null });
+          }
+        };
+      }),
+
+      addonHint: lastShake ? 'entram no ' + lastShake.name : 'adicione um milkshake primeiro',
+      addons: ADDONS.map(function (a) {
+        var on = !!lastShake && lastShake.addons.indexOf(a.id) >= 0;
+        var base = 'height: 64px; border-radius: 12px; font-size: 15px; ';
+        return {
+          label: (on ? '✓ ' : '+ ') + a.label, price: fmt(a.price), on: on ? 'true' : 'false',
+          style: !lastShake ? base + 'border: 1px dashed #D9D0C5; background: #FAF8F5; color: #9A8F88; cursor: not-allowed'
+            : on ? base + 'border: 2px solid #B8295E; background: #B8295E; color: #fff'
+            : base + 'border: 1px solid #D9D0C5; background: #fff; color: #211A16',
+          toggle: function () {
+            if (!lastShake) return;
+            self.patch(lastShake.id, function (i) { i.addons = on ? i.addons.filter(function (x) { return x !== a.id; }) : i.addons.concat([a.id]); return i; });
+          }
+        };
+      }),
+      extras: EXTRAS.map(function (e) { return { label: e.label, price: fmt(e.price), pick: function () { self.add({ kind: 'un', name: e.label, unit: e.price, qty: 1 }); } }; }),
+
+      saleNo: 'T02-000' + s.saleNo,
+      isCart: s.step === 'cart', isPay: s.step === 'pay', isDone: s.step === 'done',
+      cartEmpty: s.cart.length === 0,
+      cart: s.cart.map(function (i) {
+        var isLastShake = lastShake && i.id === lastShake.id;
+        var detail = i.kind === 'kg' ? kgOf(i.grams) + ' kg × R$ 29,90'
+          : (i.qty > 1 ? i.qty + ' × ' : '') + fmt(i.unit) + ((i.addons || []).length ? ' · + ' + i.addons.map(function (id) { return addonById(id).label; }).join(', ') : '');
+        return {
+          name: i.name, detail: detail, total: fmt(lineTotal(i)), hasQty: i.kind !== 'kg', qty: i.qty,
+          rowStyle: 'display: flex; gap: 8px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F1ECE6',
+          inc: function () { self.patch(i.id, function (x) { x.qty = Math.min(x.qty + 1, 50); return x; }); },
+          dec: function () { self.patch(i.id, function (x) { x.qty = Math.max(x.qty - 1, 1); return x; }); },
+          remove: function () { self.setState({ cart: self.state.cart.filter(function (x) { return x.id !== i.id; }) }); }
+        };
+      }),
+      total: fmt(total),
+      cancelSale: function () { self.setState({ cart: [], payments: [], disc: null }); },
+      subtotal: fmt(sub),
+      discButton: s.disc ? 'Desconto' + (s.disc.type === '%' ? ' ' + s.disc.digits + '%' : '') + ' · ' + s.disc.reason : 'Dar desconto',
+      discLine: discC ? '− ' + fmt(discC) : 'R$ 0,00',
+      discLineStyle: discC ? 'color: #8E1F48; font-weight: 700' : 'color: #6B5F57',
+      openDisc: function () {
+        if (!s.cart.length) return;
+        var d = s.disc;
+        self.setState({ step: 'disc', dType: d ? d.type : '%', dDigits: d ? d.digits : '', dReason: d ? d.reason : '', dPin: '' });
+      },
+      isDisc: s.step === 'disc',
+      hasDiscount: !!s.disc,
+      discTabs: [['%', 'Porcentagem (%)'], ['R$', 'Valor (R$)']].map(function (t) {
+        var on = s.dType === t[0];
+        return {
+          label: t[1],
+          style: 'height: 48px; border-radius: 12px; font-weight: 700; ' + (on ? 'border: 0; background: #211A16; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'),
+          pick: function () { self.setState({ dType: t[0], dDigits: '' }); }
+        };
+      }),
+      discQuestion: s.dType === '%' ? 'Quantos % de desconto?' : 'Quantos reais de desconto?',
+      discPlaceholder: s.dType === '%' ? '0 %' : 'R$ 0,00',
+      discDisplay: !dN ? '' : s.dType === '%' ? dN + ' %' : fmt(dN),
+      onDiscDigits: function (e) { self.setState({ dDigits: String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, s.dType === '%' ? 3 : 6) }); },
+      discKeys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(function (k) {
+        return {
+          label: k, aria: k === '⌫' ? 'Apagar' : k === 'C' ? 'Limpar' : k,
+          press: function () {
+            var d = self.state.dDigits;
+            d = k === 'C' ? '' : k === '⌫' ? d.slice(0, -1) : (d + k).replace(/^0+/, '').slice(0, self.state.dType === '%' ? 3 : 6);
+            self.setState({ dDigits: d });
+          }
+        };
+      }),
+      discInfo: !dN ? 'Subtotal ' + fmt(sub) : dInvalid ? 'Desconto maior que o pedido' : '− ' + fmt(dC) + ' (' + dPct.toFixed(1).replace('.', ',') + '%) · total fica ' + fmt(sub - dC),
+      discInfoStyle: 'border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 600; ' + (dInvalid ? 'background: #FBE4E2; color: #8C1D16' : dN ? 'background: #FBE7EF; color: #7E1C42' : 'background: #F4F1EC; color: #4F443D'),
+      reasons: ['Cliente frequente', 'Cortesia', 'Produto com problema', 'Funcionário'].map(function (r) {
+        var on = s.dReason === r;
+        return {
+          label: r,
+          style: 'height: 38px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; ' + (on ? 'border: 1px solid #B8295E; background: #B8295E; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'),
+          pick: function () { self.setState({ dReason: r }); }
+        };
+      }),
+      needPin: needPin,
+      discPin: s.dPin,
+      onPin: function (e) { self.setState({ dPin: String(e.target.value).replace(/\D/g, '').slice(0, 6) }); },
+      applyLabel: !dN ? 'Digite o desconto' : dInvalid ? 'Valor inválido' : !s.dReason ? 'Escolha o motivo' : needPin && s.dPin.length < 4 ? 'Falta o PIN do gerente' : 'Aplicar − ' + fmt(dC),
+      applyStyle: 'flex: 1; background: ' + (canDisc ? '#B8295E' : '#B9AFA8') + (canDisc ? '' : '; cursor: not-allowed'),
+      applyDisc: function () { if (canDisc) self.setState({ disc: { type: s.dType, digits: s.dDigits, reason: s.dReason }, step: 'cart' }); },
+      removeDisc: function () { self.setState({ disc: null, step: 'cart' }); },
+      payButtons: ['cash', 'pix', 'debit', 'credit'].map(function (k) {
+        return {
+          label: METHODS[k].label, sub: k === 'cash' ? 'digite o recebido' : k === 'pix' ? 'confirme no app do banco' : 'na maquininha',
+          style: 'background: ' + (s.cart.length ? METHODS[k].color : '#B9AFA8'),
+          pick: function () { self.goPay(k); }
+        };
+      }),
+
+      backToCart: function () { self.setState({ step: 'cart' }); },
+      paid: s.payments.map(function (p) { return { label: METHODS[p.method].label, amount: fmt(p.cents) }; }),
+      remaining: fmt(rem),
+      methodTabs: ['cash', 'pix', 'debit', 'credit'].map(function (k) {
+        var on = k === s.method;
+        return {
+          label: METHODS[k].label,
+          style: 'height: 44px; border-radius: 10px; font-weight: 700; font-size: 14px; ' + (on ? 'border: 0; background: ' + METHODS[k].color + '; color: #fff' : 'border: 1px solid #D9D0C5; background: #fff; color: #211A16'),
+          pick: function () { self.setState({ method: k, payAmount: '' }); }
+        };
+      }),
+      payQuestion: s.method === 'cash' ? 'Quanto o cliente entregou em dinheiro?' : s.method === 'pix' ? 'Valor que caiu no PIX (confira no app do banco)' : 'Valor aprovado na maquininha',
+      payDisplay: v ? fmt(v) : '',
+      onPayDigits: function (e) { self.setState({ payAmount: String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, 7) }); },
+      payKeys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map(function (k) {
+        return {
+          label: k, aria: k === '⌫' ? 'Apagar' : k,
+          press: function () {
+            var d = self.state.payAmount;
+            d = k === '⌫' ? d.slice(0, -1) : (d + k).replace(/^0+/, '').slice(0, 7);
+            self.setState({ payAmount: d });
+          }
+        };
+      }),
+      payInfo: !v ? 'Falta ' + fmt(rem) : v === rem ? 'Valor exato · sem troco'
+        : v > rem ? (s.method === 'cash' ? 'Troco ' + fmt(v - rem) : 'Valor maior que o que falta (' + fmt(rem) + ') — confira')
+        : 'Pagamento parcial · depois falta ' + fmt(rem - v) + ' em outra forma',
+      payInfoStyle: 'border-radius: 12px; padding: 12px 14px; font-size: ' + (v > rem && s.method === 'cash' ? '26px; font-weight: 800; background: #E3F2EA; color: #15593A' : v > rem ? '15px; font-weight: 600; background: #FBE4E2; color: #8C1D16' : '15px; font-weight: 600; background: #F4F1EC; color: #4F443D'),
+      confirmLabel: !v ? 'Digite o valor recebido' : 'Confirmar ' + fmt(Math.min(v, rem)) + ' em ' + m.label,
+      confirmStyle: 'margin-top: 4px; background: ' + (canPay ? m.color : '#B9AFA8') + (canPay ? '' : '; cursor: not-allowed'),
+      confirmPay: function () { if (canPay) self.pay(s.method, Math.min(v, rem), s.method === 'cash' ? Math.max(0, v - rem) : 0); },
+
+      lastNo: last ? last.no : '',
+      lastSummary: last ? fmt(last.total) + ' · ' + last.payments.map(function (p) { return METHODS[p.method].label + ' ' + fmt(p.cents); }).join(' + ') : '',
+      hasChange: !!(last && last.change > 0),
+      lastChange: last ? fmt(last.change) : '',
+      newSale: function () { self.setState({ step: 'cart' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
