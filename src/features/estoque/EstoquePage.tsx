@@ -9,11 +9,11 @@ import { hasPerm } from '@/lib/auth/permissions';
 import { useAuth } from '@/lib/auth/session';
 import { commands } from '@/lib/commands/commands';
 import { db } from '@/lib/db/db';
-import { usePendingStockOps } from '@/lib/db/hooks';
+import { useCatalog, usePendingSaleOps, usePendingStockOps } from '@/lib/db/hooks';
 import { DECIMAL_KEYS, INTEGER_KEYS, pressDecimalKey, sanitizeDecimalInput } from '@/lib/money/keypad';
 import { displayUnit, formatQty, formatQtyNumber, parseQtyToBase } from '@/lib/money/quantity';
 import { formatDateTime } from '@/lib/util/dates';
-import { applyPendingStock, daysLeft, isLow, signedMovement } from './stockLogic';
+import { applyPendingEvents, daysLeft, isLow, saleEvents, signedMovement, stockOpEvents } from './stockLogic';
 
 interface StockData {
   rows: StockRow[];
@@ -53,13 +53,16 @@ export default function EstoquePage() {
   const q = useQuery({ queryKey: ['stock'], queryFn: loadStock });
   const pendingOps = usePendingStockOps();
   const livePending = pendingOps.filter((o) => o.status === 'pending' || o.status === 'sending');
+  const pendingSales = usePendingSaleOps();
+  const { products } = useCatalog();
+  const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const [filter, setFilter] = useState('todos');
   const [query, setQuery] = useState('');
   const [selId, setSelId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // quando um movimento é entregue ao servidor, recarrega o saldo
-  const pendingKey = livePending.map((o) => o.opId).join(',');
+  const pendingKey = [...livePending.map((o) => o.opId), ...pendingSales.map((o) => o.opId)].join(',');
   const firstRun = useRef(true);
   useEffect(() => {
     if (firstRun.current) {
@@ -70,7 +73,11 @@ export default function EstoquePage() {
     void qc.invalidateQueries({ queryKey: ['stock-movements'] });
   }, [pendingKey, qc]);
 
-  const rows = useMemo(() => applyPendingStock(q.data?.rows ?? [], livePending), [q.data, livePending]);
+  const rows = useMemo(
+    () => applyPendingEvents(q.data?.rows ?? [], [...stockOpEvents(livePending), ...saleEvents(pendingSales, productMap)]),
+    [q.data, livePending, pendingSales, productMap],
+  );
+  const pendingSaleCount = pendingSales.filter((o) => o.type === 'sale.create').length;
   const groups = useMemo(() => [...new Set(rows.map((r) => r.categoryName).filter((c): c is string => !!c))].sort(), [rows]);
   const lowCount = rows.filter(isLow).length;
   const list = rows
@@ -86,6 +93,12 @@ export default function EstoquePage() {
         <span className="text-sm text-muted">Vendas baixam os insumos sozinhas, pela ficha técnica de cada produto</span>
       </div>
       <Toast message={toast} onClose={() => setToast(null)} />
+      {pendingSaleCount > 0 ? (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#FFF3DB] px-4 py-3 text-sm font-semibold text-[#5C3900]">
+          Saldo estimado: {pendingSaleCount} {pendingSaleCount === 1 ? 'venda ainda não enviada já foi descontada' : 'vendas ainda não enviadas já foram descontadas'} pela ficha técnica. O valor
+          oficial chega quando a internet voltar.
+        </div>
+      ) : null}
       {q.data?.fromCache ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <LocalDataBadge /> Saldo da última consulta ({formatDateTime(q.data.cachedAt)}) + movimentos guardados no aparelho.
@@ -153,6 +166,7 @@ export default function EstoquePage() {
                   </span>
                   <span className="text-right">
                     <span className="num h block text-[22px] font-extrabold">{formatQty(r.quantity, r.unit)}</span>
+                    {r.estimated ? <span className="block text-xs font-semibold text-[#7A3E00]">estimado</span> : null}
                     <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${low ? 'bg-bad-soft text-bad-ink' : 'bg-ok-soft text-ok-ink'}`}>
                       {low ? 'Comprar' : 'OK'}
                     </span>

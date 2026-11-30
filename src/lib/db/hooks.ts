@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Approver, CashSession, Category, Product, Settings } from '@/lib/api/types';
+import type { Approver, CashSession, Category, Product, SaleCancelPayload, SaleCreatePayload, SaleItemPayload, Settings } from '@/lib/api/types';
 import { DEFAULT_SETTINGS, type LocalCashMovement, type LocalSale, type OutboxEntry, db, getSettings } from './db';
 
 export function useSettings(): Settings {
@@ -70,6 +70,32 @@ export function useOutbox(limit = 200): OutboxEntry[] | undefined {
 
 export function useOutboxEntry(opId: string | undefined): OutboxEntry | undefined {
   return useLiveQuery(async () => (opId ? db.outbox.where('opId').equals(opId).first() : undefined), [opId]);
+}
+
+/** Vendas e cancelamentos ainda não entregues ao servidor (para estimar o estoque offline). */
+export function usePendingSaleOps(): { seq: number; opId: string; type: 'sale.create' | 'sale.cancel'; saleId: string; items: SaleItemPayload[] | null }[] {
+  return useLiveQuery(
+    async () => {
+      const entries = await db.outbox
+        .where('status')
+        .anyOf('pending', 'sending')
+        .filter((e) => e.type === 'sale.create' || e.type === 'sale.cancel')
+        .sortBy('seq');
+      return Promise.all(
+        entries.map(async (e) => {
+          if (e.type === 'sale.create') {
+            const p = e.payload as SaleCreatePayload;
+            return { seq: e.seq ?? 0, opId: e.opId, type: 'sale.create' as const, saleId: p.saleId, items: p.items };
+          }
+          const p = e.payload as SaleCancelPayload;
+          const sale = await db.localSales.get(p.saleId);
+          return { seq: e.seq ?? 0, opId: e.opId, type: 'sale.cancel' as const, saleId: p.saleId, items: sale?.items ?? null };
+        }),
+      );
+    },
+    [],
+    [],
+  );
 }
 
 export function usePendingStockOps(): OutboxEntry<'stock.movement'>[] {

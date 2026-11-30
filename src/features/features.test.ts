@@ -3,7 +3,7 @@ import type { CashSession, Product } from '@/lib/api/types';
 import type { LocalSale } from '@/lib/db/db';
 import { closeChecks, computeLocalSummary } from './caixa/summary';
 import { splitInstallments } from './contas/installments';
-import { applyPendingStock, daysLeft } from './estoque/stockLogic';
+import { applyPendingEvents, applyPendingStock, daysLeft, saleConsumption, saleEvents, stockOpEvents } from './estoque/stockLogic';
 import { buildTiles, flavorsForSize, priceFor } from './pdv/catalog';
 import { emptyDraft, fromProduct, previewSale, toInput } from './produtos/productDraft';
 
@@ -208,5 +208,54 @@ describe('regressões de contrato (integração com a API)', () => {
       { id: 'r2', supplyId: 'leite', quantities: { p: 120, g: 200 } },
       { id: 'r3', supplyId: 'copo', quantities: { p: 1, g: 2 } },
     ]);
+  });
+});
+
+describe('estoque estimado com vendas offline', () => {
+  const recipeShake: Product = {
+    ...shake,
+    recipe: [
+      { id: 'r1', supplyId: 'copo500', quantities: { s500: 1 } },
+      { id: 'r2', supplyId: 'tampa', quantities: { default: 1 } },
+      { id: 'r3', supplyId: null, quantities: { s300: 150, s500: 250 } },
+    ],
+  };
+  const sorvete: Product = { ...shake, id: 'kg', saleType: 'WEIGHT', sizes: [], flavors: [], variants: [], recipe: [], weightSupplyId: 'mix' };
+  const agua: Product = { ...shake, id: 'agua', trackStock: true, sizes: [], flavors: [], variants: [], recipe: [] };
+  const products = new Map([recipeShake, sorvete, agua].map((p) => [p.id, p]));
+  const item = (productId: string, variantId: string | null, quantity: number) => ({ itemId: 'i', productId, variantId, quantity, unitPriceCents: 0, totalCents: 0, description: '' });
+  const row = (productId: string, quantity: number) => ({ productId, name: productId, unit: 'UN' as const, quantity, minStock: 0, avgDailyUse: 0, categoryName: null, usedIn: [] });
+
+  it('consumo segue a ficha técnica: tamanho, default, sabor, peso e trackStock', () => {
+    const c = saleConsumption([item('p', 'v4', 2), item('kg', null, 750), item('agua', null, 3)], products);
+    expect(Object.fromEntries(c)).toEqual({ copo500: 2, tampa: 2, 'sorv-choc': 500, mix: 750, agua: 3 });
+  });
+
+  it('venda pendente desconta, cancelamento de venda já enviada devolve, os dois pendentes se anulam', () => {
+    const rows = [row('copo500', 10), row('tampa', 100), row('agua', 20)];
+    const ev = saleEvents(
+      [
+        { seq: 1, type: 'sale.create', saleId: 'A', items: [item('p', 'v3', 3)] },
+        { seq: 2, type: 'sale.cancel', saleId: 'B', items: [item('agua', null, 2)] },
+        { seq: 3, type: 'sale.create', saleId: 'C', items: [item('p', 'v3', 5)] },
+        { seq: 4, type: 'sale.cancel', saleId: 'C', items: [item('p', 'v3', 5)] },
+      ],
+      products,
+    );
+    const r = applyPendingEvents(rows, ev);
+    expect(r.map((x) => [x.productId, x.quantity, x.estimated])).toEqual([
+      ['copo500', 7, true],
+      ['tampa', 97, true],
+      ['agua', 22, true],
+    ]);
+  });
+
+  it('contagem fixa o saldo e vendas posteriores descontam a partir dela', () => {
+    const ev = [
+      ...stockOpEvents([{ seq: 1, payload: { movementId: 'm', productId: 'copo500', type: 'COUNT_ADJUST', quantity: 40 } }]),
+      ...saleEvents([{ seq: 2, type: 'sale.create', saleId: 'X', items: [item('p', 'v3', 1)] }], products),
+    ];
+    expect(applyPendingEvents([row('copo500', 10)], ev)[0]!.quantity).toBe(39);
+    expect(applyPendingEvents([row('tampa', 5)], [])[0]!.estimated).toBe(false);
   });
 });
