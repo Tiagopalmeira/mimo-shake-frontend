@@ -3,7 +3,12 @@ import type { Category, Product, ProductFlavor, ProductSize, ProductVariant } fr
 export type Tile =
   | { kind: 'weight'; key: string; product: Product }
   | { kind: 'size'; key: string; product: Product; size: ProductSize; priceCents: number }
-  | { kind: 'simple'; key: string; product: Product; priceCents: number };
+  | { kind: 'simple'; key: string; product: Product; priceCents: number }
+  /** produto com muitos tamanhos (ex.: Delivery com um "tamanho" por bairro): um botão só, que abre a lista */
+  | { kind: 'group'; key: string; product: Product; sizes: ProductSize[]; minCents: number; maxCents: number };
+
+/** Acima disso, os tamanhos de um produto viram um botão só em vez de um botão por tamanho. */
+export const MAX_INLINE_SIZES = 4;
 
 const bySort = <T extends { sort: number; name?: string }>(a: T, b: T) => a.sort - b.sort || (a.name ?? '').localeCompare(b.name ?? '');
 
@@ -62,14 +67,17 @@ export function buildTiles(products: Product[], categories: Category[]): { big: 
       big.push({ kind: 'weight', key: p.id, product: p });
       continue;
     }
-    const ss = activeSizes(p);
-    if (ss.length) {
-      for (const s of ss) {
-        if (!sizeSellable(p, s)) continue;
-        sizes.push({ kind: 'size', key: `${p.id}:${s.id}`, product: p, size: s, priceCents: priceFor(p, s, null) });
-      }
+    const ss = activeSizes(p).filter((s) => sizeSellable(p, s));
+    if (ss.length > MAX_INLINE_SIZES) {
+      const prices = ss.map((s) => priceFor(p, s, null));
+      sizes.push({ kind: 'group', key: p.id, product: p, sizes: ss, minCents: Math.min(...prices), maxCents: Math.max(...prices) });
       continue;
     }
+    if (ss.length) {
+      for (const s of ss) sizes.push({ kind: 'size', key: `${p.id}:${s.id}`, product: p, size: s, priceCents: priceFor(p, s, null) });
+      continue;
+    }
+    if (activeSizes(p).length) continue; // tem tamanhos, mas nenhum à venda
     simple.push({ kind: 'simple', key: p.id, product: p, priceCents: defaultVariant(p)?.priceCents ?? p.priceCents });
   }
   return { big, sizes, simple };

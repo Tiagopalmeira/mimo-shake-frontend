@@ -3,12 +3,20 @@ import { Keypad } from '@/components/Keypad';
 import { CloseIcon } from '@/components/Modal';
 import type { Product, ProductSize } from '@/lib/api/types';
 import { useCatalog } from '@/lib/db/hooks';
-import { INTEGER_KEYS, digitsFromInput, digitsToNumber, pressDigitKey } from '@/lib/money/keypad';
-import { formatBRL, formatKg, weightPriceCents } from '@/lib/money/money';
+import { INTEGER_KEYS, MONEY_KEYS, digitsFromInput, digitsToNumber, pressDigitKey } from '@/lib/money/keypad';
+import { centsToPlain, formatBRL, formatKg, gramsForPriceCents, weightPriceCents } from '@/lib/money/money';
 import { useCart } from './cartStore';
 import { buildTiles, defaultVariant, findVariant, flavorSwatch, flavorsForSize, priceFor, variantForSizeOnly } from './catalog';
 
 const MAX_GRAM_DIGITS = 5;
+const MAX_VALUE_DIGITS = 6; // até R$ 9.999,99
+
+/** Nomes longos ("Canadá/Ponta Verde", "Águas compridas") encolhem para caber no botão. */
+function sizeNameClass(name: string): string {
+  if (name.length <= 9) return 'text-[30px] sm:text-[34px]';
+  if (name.length <= 16) return 'text-[24px] sm:text-[26px]';
+  return 'text-[20px] sm:text-[22px]';
+}
 
 export function ProductGrid({ locked }: { locked: boolean }) {
   const { products, categories, loaded } = useCatalog();
@@ -16,6 +24,7 @@ export function ProductGrid({ locked }: { locked: boolean }) {
   const tiles = useMemo(() => buildTiles(products, categories), [products, categories]);
   const [weightProduct, setWeightProduct] = useState<Product | null>(null);
   const [flavorFor, setFlavorFor] = useState<{ product: Product; size: ProductSize | null } | null>(null);
+  const [sizesFor, setSizesFor] = useState<{ product: Product; sizes: ProductSize[] } | null>(null);
 
   if (loaded && !tiles.big.length && !tiles.sizes.length && !tiles.simple.length) {
     return (
@@ -94,11 +103,27 @@ export function ProductGrid({ locked }: { locked: boolean }) {
         )}
         {tiles.sizes.map((t) =>
           t.kind === 'size' ? (
-            <button key={t.key} type="button" disabled={locked} onClick={() => pickSize(t.product, t.size)} className="tile enabled:active:scale-[.97] disabled:opacity-60">
-              <span className="text-[13px] font-semibold uppercase tracking-[.05em] text-muted">{t.product.name}</span>
-              <span>
-                <span className="h num block text-[30px] font-extrabold leading-none sm:text-[34px]">{t.size.name}</span>
+            <button key={t.key} type="button" disabled={locked} onClick={() => pickSize(t.product, t.size)} className="tile overflow-hidden enabled:active:scale-[.97] disabled:opacity-60">
+              <span className="truncate text-[13px] font-semibold uppercase tracking-[.05em] text-muted">{t.product.name}</span>
+              <span className="min-w-0">
+                <span className={`h num line-clamp-2 break-words font-extrabold leading-none ${sizeNameClass(t.size.name)}`}>{t.size.name}</span>
                 <span className="num mt-1 block text-[17px] font-semibold text-berry-dark">{formatBRL(t.priceCents)}</span>
+              </span>
+            </button>
+          ) : t.kind === 'group' ? (
+            <button
+              key={t.key}
+              type="button"
+              disabled={locked}
+              onClick={() => setSizesFor({ product: t.product, sizes: t.sizes })}
+              className="tile overflow-hidden enabled:active:scale-[.97] disabled:opacity-60"
+            >
+              <span className="truncate text-[13px] font-semibold uppercase tracking-[.05em] text-muted">{t.sizes.length} opções</span>
+              <span className="min-w-0">
+                <span className={`h line-clamp-2 break-words font-extrabold leading-none ${sizeNameClass(t.product.name)}`}>{t.product.name}</span>
+                <span className="num mt-1 block text-[17px] font-semibold text-berry-dark">
+                  {t.minCents === t.maxCents ? formatBRL(t.minCents) : `${formatBRL(t.minCents)} a ${formatBRL(t.maxCents)}`}
+                </span>
               </span>
             </button>
           ) : null,
@@ -126,6 +151,17 @@ export function ProductGrid({ locked }: { locked: boolean }) {
       ) : null}
 
       {weightProduct ? <WeightOverlay product={weightProduct} onClose={() => setWeightProduct(null)} /> : null}
+      {sizesFor ? (
+        <SizeOverlay
+          product={sizesFor.product}
+          sizes={sizesFor.sizes}
+          onClose={() => setSizesFor(null)}
+          onPick={(size) => {
+            setSizesFor(null);
+            pickSize(sizesFor.product, size);
+          }}
+        />
+      ) : null}
       {flavorFor ? <FlavorOverlay product={flavorFor.product} size={flavorFor.size} onClose={() => setFlavorFor(null)} /> : null}
     </>
   );
@@ -133,10 +169,21 @@ export function ProductGrid({ locked }: { locked: boolean }) {
 
 function WeightOverlay({ product, onClose }: { product: Product; onClose: () => void }) {
   const addItem = useCart((s) => s.addItem);
-  const [grams, setGrams] = useState('');
+  const [mode, setMode] = useState<'peso' | 'valor'>('peso');
+  const [digits, setDigits] = useState('');
   const id = useId();
-  const g = digitsToNumber(grams);
+  const typed = digitsToNumber(digits);
+  // "por valor": o cliente pede R$ X; convertemos para gramas (a venda continua sendo por peso)
+  const g = mode === 'peso' ? typed : gramsForPriceCents(typed, product.priceCents);
   const cents = weightPriceCents(g, product.priceCents);
+  const maxDigits = mode === 'peso' ? MAX_GRAM_DIGITS : MAX_VALUE_DIGITS;
+
+  function switchMode(m: 'peso' | 'valor') {
+    if (m === mode) return;
+    setMode(m);
+    setDigits('');
+    document.getElementById(id)?.focus();
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -167,19 +214,34 @@ function WeightOverlay({ product, onClose }: { product: Product; onClose: () => 
             <CloseIcon />
           </button>
         </div>
+        <div role="radiogroup" aria-label="Vender por" className="grid grid-cols-2 gap-1 rounded-2xl bg-line-faint p-1">
+          {(['peso', 'valor'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => switchMode(m)}
+              className={`h-12 rounded-xl border-0 text-base font-bold ${mode === m ? 'bg-white text-berry-dark shadow-sm' : 'bg-transparent text-muted'}`}
+            >
+              {m === 'peso' ? 'Por peso (g)' : 'Por valor (R$)'}
+            </button>
+          ))}
+        </div>
         <label htmlFor={id} className="text-sm text-muted">
-          Peso em gramas (teclado ou toque)
+          {mode === 'peso' ? 'Peso em gramas (teclado ou toque)' : 'Valor que o cliente quer (teclado ou toque)'}
         </label>
         <div className="flex items-baseline gap-2.5">
+          {mode === 'valor' ? <span className="text-[28px] text-muted">R$</span> : null}
           <input
             id={id}
             className="num h w-full min-w-0 border-0 border-b-[3px] border-berry bg-transparent p-0 text-[56px] font-extrabold text-ink outline-none sm:text-[72px]"
-            value={grams}
-            placeholder="0"
+            value={mode === 'peso' ? digits : typed > 0 ? centsToPlain(typed) : ''}
+            placeholder={mode === 'peso' ? '0' : '0,00'}
             inputMode="none"
             autoComplete="off"
             autoFocus
-            onChange={(e) => setGrams(digitsFromInput(e.target.value, MAX_GRAM_DIGITS))}
+            onChange={(e) => setDigits(digitsFromInput(e.target.value, maxDigits))}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -187,12 +249,27 @@ function WeightOverlay({ product, onClose }: { product: Product; onClose: () => 
               }
             }}
           />
-          <span className="text-[28px] text-muted">g</span>
+          {mode === 'peso' ? <span className="text-[28px] text-muted">g</span> : null}
         </div>
-        <div className="num text-lg text-body">
-          {formatKg(g)} kg × {formatBRL(product.priceCents)} =
-        </div>
-        <div className="num h text-[56px] font-extrabold leading-none text-berry-dark">{formatBRL(cents)}</div>
+        {mode === 'peso' ? (
+          <>
+            <div className="num text-lg text-body">
+              {formatKg(g)} kg × {formatBRL(product.priceCents)} =
+            </div>
+            <div className="num h text-[56px] font-extrabold leading-none text-berry-dark">{formatBRL(cents)}</div>
+          </>
+        ) : (
+          <>
+            <div className="num text-lg text-body">Servir:</div>
+            <div className="num h text-[56px] font-extrabold leading-none text-berry-dark">{g > 0 ? `${g} g` : '— g'}</div>
+            {g > 0 ? (
+              <div className="num text-base text-body">
+                {formatKg(g)} kg × {formatBRL(product.priceCents)} = <strong>{formatBRL(cents)}</strong>
+                {cents !== typed ? <span className="text-muted"> (o mais próximo possível)</span> : null}
+              </div>
+            ) : null}
+          </>
+        )}
         <div className="flex-1" />
         <button
           type="button"
@@ -200,14 +277,14 @@ function WeightOverlay({ product, onClose }: { product: Product; onClose: () => 
           disabled={g <= 0}
           className="h-[72px] rounded-2xl border-0 bg-berry text-[22px] font-extrabold text-white enabled:active:scale-[.97] disabled:bg-off"
         >
-          {g > 0 ? 'Adicionar ao pedido' : 'Digite o peso'}
+          {g > 0 ? 'Adicionar ao pedido' : mode === 'peso' ? 'Digite o peso' : 'Digite o valor'}
         </button>
         <span className="text-center text-xs text-muted">Balança é opcional — quando configurada, o peso aparece aqui sozinho</span>
       </div>
       <Keypad
         className="flex-[1_1_280px]"
-        keys={INTEGER_KEYS}
-        onKey={(k) => setGrams((v) => pressDigitKey(v, k, MAX_GRAM_DIGITS))}
+        keys={mode === 'peso' ? INTEGER_KEYS : MONEY_KEYS}
+        onKey={(k) => setDigits((v) => pressDigitKey(v, k, maxDigits))}
       />
     </div>
   );
@@ -263,6 +340,39 @@ function FlavorOverlay({ product, size, onClose }: { product: Product; size: Pro
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+function SizeOverlay({ product, sizes, onClose, onPick }: { product: Product; sizes: ProductSize[]; onClose: () => void; onPick: (s: ProductSize) => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={product.name} className="absolute inset-0 z-10 flex flex-col gap-4 overflow-auto bg-cream p-4">
+      <div className="flex items-center justify-between gap-3">
+        <span className="h text-[24px] font-extrabold sm:text-[28px]">{product.name} — qual?</span>
+        <button type="button" className="xbtn" aria-label="Voltar" onClick={onClose}>
+          <CloseIcon />
+        </button>
+      </div>
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))' }}>
+        {sizes.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            autoFocus={i === 0}
+            onClick={() => onPick(s)}
+            className="tile min-h-[104px] overflow-hidden enabled:active:scale-[.97]"
+          >
+            <span className="h line-clamp-2 break-words text-[22px] font-extrabold leading-tight">{s.name}</span>
+            <span className="num mt-1 block text-[17px] font-semibold text-berry-dark">{formatBRL(priceFor(product, s, null))}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

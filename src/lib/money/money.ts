@@ -64,6 +64,27 @@ export function weightPriceCents(grams: number, pricePerKgCents: number): number
   return roundHalfUpDiv(Math.trunc(grams) * Math.trunc(pricePerKgCents), 1000);
 }
 
+/**
+ * Venda "por valor": quantos gramas dão o valor pedido pelo cliente. Escolhe os gramas cujo
+ * preço (weightPriceCents) fica mais perto do valor; no empate, o menor (cliente nunca paga a mais).
+ * R$ 10,00 a R$ 59,90/kg → 167 g (= R$ 10,00).
+ */
+export function gramsForPriceCents(targetCents: number, pricePerKgCents: number): number {
+  if (targetCents <= 0 || pricePerKgCents <= 0) return 0;
+  const guess = Math.round((targetCents * 1000) / pricePerKgCents);
+  let best = 0;
+  let bestDiff = Infinity;
+  for (const g of [guess - 1, guess, guess + 1]) {
+    if (g <= 0) continue;
+    const diff = Math.abs(weightPriceCents(g, pricePerKgCents) - targetCents);
+    if (diff < bestDiff) {
+      best = g;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
 /** 750 → "0,750" */
 export function formatKg(grams: number): string {
   const g = Math.trunc(grams);

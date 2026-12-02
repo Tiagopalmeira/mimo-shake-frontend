@@ -4,6 +4,7 @@ import type { LocalSale } from '@/lib/db/db';
 import { closeChecks, computeLocalSummary } from './caixa/summary';
 import { splitInstallments } from './contas/installments';
 import { applyPendingEvents, applyPendingStock, daysLeft, saleConsumption, saleEvents, stockOpEvents } from './estoque/stockLogic';
+import { gramsForPriceCents, weightPriceCents } from '@/lib/money/money';
 import { buildTiles, flavorsForSize, priceFor } from './pdv/catalog';
 import { emptyDraft, fromProduct, previewSale, toInput } from './produtos/productDraft';
 
@@ -129,6 +130,36 @@ describe('catálogo do PDV', () => {
     expect(flavorsForSize(shake, 's300').map((f) => f.id)).toEqual(['choc']);
     expect(flavorsForSize(shake, 's500').map((f) => f.id)).toEqual(['choc', 'nut']);
     expect(priceFor(shake, shake.sizes[1]!, shake.flavors[1]!)).toBe(2300);
+  });
+
+  it('produto com muitos tamanhos (Delivery por bairro) vira um botão só', () => {
+    const bairros = ['Centro', 'Canoas', 'Novo Porto', 'Vila Verde', 'Estiva', 'Saupe'];
+    const delivery: Product = {
+      ...shake,
+      id: 'del',
+      name: 'Delivery',
+      askFlavor: false,
+      flavors: [],
+      variants: [],
+      sizes: bairros.map((name, i) => ({ id: `b${i}`, name, priceCents: 700 + i * 100, active: true, sort: i })),
+    };
+    const t = buildTiles([delivery, shake], []);
+    const group = t.sizes.find((x) => x.kind === 'group');
+    expect(group).toMatchObject({ kind: 'group', minCents: 700, maxCents: 1200 });
+    expect(group?.kind === 'group' && group.sizes).toHaveLength(6);
+    expect(t.sizes.filter((x) => x.kind === 'size')).toHaveLength(2); // milkshake continua um botão por tamanho
+  });
+});
+
+describe('sorvete por valor', () => {
+  it('converte o valor pedido em gramas com o preço mais próximo', () => {
+    expect(gramsForPriceCents(1000, 5990)).toBe(167);
+    expect(weightPriceCents(167, 5990)).toBe(1000);
+    for (const target of [500, 1000, 1500, 2000, 3333]) {
+      const g = gramsForPriceCents(target, 5990);
+      expect(Math.abs(weightPriceCents(g, 5990) - target)).toBeLessThanOrEqual(3);
+    }
+    expect(gramsForPriceCents(0, 5990)).toBe(0);
   });
 });
 
